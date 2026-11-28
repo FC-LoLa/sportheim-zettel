@@ -1029,6 +1029,8 @@ function backupCard(){
     h("div", { class: "toolbar" },
       h("button", { class: "btn btn-primary", onclick: exportBackup }, "Sicherung herunterladen"),
       h("label", { class: "btn" }, "Sicherung einspielen …", h("input", { type: "file", accept: ".json,application/json", class: "sr", onchange: e => { const f = e.target.files[0]; e.target.value = ""; if (f) importBackup(f); } })),
+      h("button", { class: "btn", onclick: showBackupText }, "Als Text kopieren"),
+      h("button", { class: "btn", onclick: pasteBackupText }, "Text einfügen …"),
       h("button", { class: "btn btn-ghost danger", onclick: resetDialog }, "Alles auf Anfang zurücksetzen")));
 }
 function exportBackup(){
@@ -1043,17 +1045,38 @@ function exportBackup(){
 }
 function importBackup(file){
   const r = new FileReader();
-  r.onload = () => {
-    let d = null; try { d = JSON.parse(r.result); } catch (e) {}
-    if (!d || !Array.isArray(d.guests) || !Array.isArray(d.entries) || !Array.isArray(d.staff)){ toast("Das ist keine gültige Sicherungsdatei."); return; }
-    dialog("Sicherung einspielen?", h("p", { style: "margin:0" }, `Alle jetzigen Daten auf diesem Gerät werden durch die Sicherung ersetzt (${d.guests.length} Gäste). Das lässt sich nicht rückgängig machen. Tipp: Vorher selbst eine Sicherung herunterladen.`),
-      close => [h("button", { class: "btn", onclick: close }, "Abbrechen"),
-        h("button", { class: "btn btn-primary", onclick: () => {
-          const by = me; S = d; migrate(); addLog(null, "Sicherung eingespielt", { by }); save(); close();
-          if (!S.staff.some(s => s.id === by && !s.removed)) logout(); else render();
-          toast("Sicherung eingespielt"); } }, "Einspielen")]);
-  };
+  r.onload = () => importBackupText(r.result);
   r.readAsText(file);
+}
+function importBackupText(text){
+  let d = null; try { d = JSON.parse(text); } catch (e) {}
+  if (!d || !Array.isArray(d.guests) || !Array.isArray(d.entries) || !Array.isArray(d.staff)){ toast("Das ist keine gültige Sicherung."); return; }
+  dialog("Sicherung einspielen?", h("p", { style: "margin:0" }, `Alle jetzigen Daten auf diesem Gerät werden durch die Sicherung ersetzt (${d.guests.length} Gäste, ${d.staff.filter(s => !s.removed).length} Mitarbeiter). Das lässt sich nicht rückgängig machen. Tipp: Vorher selbst eine Sicherung machen.`),
+    close => [h("button", { class: "btn", onclick: close }, "Abbrechen"),
+      h("button", { class: "btn btn-primary", onclick: () => {
+        const by = me; S = d; migrate(); addLog(null, "Sicherung eingespielt", { by }); save(); close();
+        if (!S.staff.some(s => s.id === by && !s.removed)) logout(); else render();
+        toast("Sicherung eingespielt"); } }, "Einspielen")]);
+}
+/* Sicherung als Text – falls Datei-Downloads gesperrt sind (z. B. in der Vorschau auf claude.ai) */
+function showBackupText(){
+  const txt = JSON.stringify(S);
+  const ta = h("textarea", { class: "input", readonly: true, rows: "8", style: "width:100%;font:12px/1.3 monospace", value: txt });
+  dialog("Sicherung als Text", h("div", { style: "display:grid;gap:10px" },
+      h("p", { style: "margin:0" }, "Text kopieren und z. B. in eine E-Mail an dich selbst einfügen. Auf dem anderen Gerät unter „Text einfügen …“ wieder einspielen."), ta),
+    close => [h("button", { class: "btn", onclick: close }, "Schließen"),
+      h("button", { class: "btn btn-primary", onclick: async () => {
+        ta.focus(); ta.select(); let ok = false;
+        try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) { try { ok = document.execCommand("copy"); } catch (e2) {} }
+        if (ok){ S.lastBackup = Date.now(); addLog(null, "Datensicherung als Text kopiert"); save(); close(); render(); toast("Sicherung kopiert – jetzt z. B. in eine E-Mail einfügen"); }
+        else toast("Bitte den markierten Text mit Strg+C kopieren"); } }, "Text kopieren")]);
+}
+function pasteBackupText(){
+  const ta = h("textarea", { class: "input", rows: "8", style: "width:100%;font:12px/1.3 monospace", placeholder: "Sicherungstext hier einfügen (Strg+V)" });
+  dialog("Sicherung aus Text einspielen", h("div", { style: "display:grid;gap:10px" }, ta),
+    close => [h("button", { class: "btn", onclick: close }, "Abbrechen"),
+      h("button", { class: "btn btn-primary", onclick: () => { const t = ta.value.trim(); if (!t){ toast("Bitte erst den Text einfügen."); return; } close(); importBackupText(t); } }, "Weiter")]);
+  setTimeout(() => ta.focus(), 0);
 }
 
 /* Automatisch abmelden zum Tagesende (6 Uhr morgens) */

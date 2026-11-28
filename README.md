@@ -8,7 +8,7 @@ Digitale Schuldscheine („Zettel“) für das Sportheim: pro Gast ein Zettel, G
 - Läuft im Browser auf dem Tablet im Sportheim (Android, Chrome), als App auf dem Startbildschirm.
 - **Alle Daten (Gäste, Zettel, Zahlungen, Team, Notizen) liegen nur auf dem Tablet** (Browser-Speicher). In diesem Repository stehen **keine** Namen, Beträge oder Codes.
 - Nach dem ersten Öffnen mit Internet läuft die App **auch ohne Internet** (Offline-Speicher `sw.js`). Updates holt sich das Tablet automatisch, sobald es online ist; sie gelten ab dem nächsten Start.
-- Datensicherung: Reiter „Team“ → „Sicherung herunterladen“ (nur Chefs). Mit „Sicherung einspielen“ kommen die Daten auf ein neues Gerät.
+- Datensicherung: Reiter „Team“ → „Sicherung herunterladen“ (nur Chefs). Mit „Sicherung einspielen“ kommen die Daten auf ein neues Gerät. Wo Downloads gesperrt sind: „Als Text kopieren“ / „Text einfügen …“.
 - Abmeldung automatisch jeden Morgen um 6 Uhr (Tageswechsel, auch für die Statistik).
 
 ## Funktionen (Kurzüberblick)
@@ -36,4 +36,5 @@ Digitale Schuldscheine („Zettel“) für das Sportheim: pro Gast ein Zettel, G
 Die Web-Adresse darf sich nicht ändern (Repository nicht umbenennen, nicht verschieben): Die Daten auf dem Tablet hängen an der Adresse.
 
 ## Versionen
+- **v8.1 (28.11.2026)** – Sicherung zusätzlich als Text kopieren/einfügen.
 - **v8 (28.11.2026)** – erste Veröffentlichung auf GitHub Pages: Statistik, Notizen, Chef-Rolle, Guthaben, Vereinslogo, Datensicherung, Abmelden um 6 Uhr, Offline-Betrieb, lokale Schriften.

@@ -3,7 +3,7 @@
    Danach startet sie immer aus diesem Speicher (auch ohne Internet) und holt sich
    im Hintergrund eine neuere Version, sobald Internet da ist. Die neue Version gilt ab dem nächsten Start.
    Wichtig: Bei neuen oder umbenannten Dateien die Liste FILES anpassen und VERSION hochzählen. */
-const VERSION = "zettel-v3";
+const VERSION = "zettel-v4";
 const FILES = [
   "./", "index.html", "fonts.css", "manifest.json", "logo.png", "icon-192.png", "icon-512.png",
   "fonts/barlow-condensed-latin-600-normal.woff2", "fonts/barlow-condensed-latin-700-normal.woff2",
