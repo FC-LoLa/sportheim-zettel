@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sportheim-Zettel</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1d6a44">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{
+  /* Layout: Kopfzeile mit Navigation, darunter eine Spalte am Handy, Karten-Raster am Tablet */
+  --bg:#eef1ec; --surface:#ffffff; --ink:#1b231f; --muted:#5b6861; --line:#d7ddd5;
+  --accent:#1d6a44; --accent-ink:#ffffff; --accent-soft:#deeee4;
+  --owe:#b03f1b; --owe-soft:#fbe8e0; --credit:#2a6fa8;
+  --paper:#fffdf6; --paper-line:#ece6d3;
+  --shadow:0 1px 2px rgba(20,40,30,.08),0 4px 14px rgba(20,40,30,.06);
+  --font-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --font-body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121714; --surface:#1b221e; --ink:#e7ece8; --muted:#9aa8a0; --line:#2e3833;
+    --accent:#4fb37f; --accent-ink:#0d1a12; --accent-soft:#1f3328;
+    --owe:#f08a64; --owe-soft:#3a231a; --credit:#7fb6e6;
+    --paper:#1f2420; --paper-line:#2c332e;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121714; --surface:#1b221e; --ink:#e7ece8; --muted:#9aa8a0; --line:#2e3833;
+  --accent:#4fb37f; --accent-ink:#0d1a12; --accent-soft:#1f3328;
+  --owe:#f08a64; --owe-soft:#3a231a; --credit:#7fb6e6;
+  --paper:#1f2420; --paper-line:#2c332e;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.muted{color:var(--muted)} .small{font-size:.875rem}
+h1,h2,h3{text-wrap:balance;margin:0}
+.num,.pill,.big-num,.pos-sum,.art-price,.stat-v{font-variant-numeric:tabular-nums}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.5rem 1rem;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn-primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-ghost{background:transparent}
+.btn-sm{min-height:36px;padding:.3rem .75rem;font-size:.9rem}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.danger{color:var(--owe)}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.linkbtn.light{color:#bfe8cf}
+
+/* Login */
+.login{min-height:100%;display:grid;place-items:center;padding:24px 16px}
+.login-card{width:min(420px,100%);background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:28px 22px;display:grid;gap:14px;text-align:center}
+.brand-lg{font-family:var(--font-display);font-size:2.4rem;letter-spacing:.02em;text-transform:uppercase;color:var(--accent)}
+.staff-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.staff-tile{display:grid;justify-items:center;gap:6px;padding:14px 8px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.staff-tile:hover{border-color:var(--accent)}
+.avatar{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-family:var(--font-display);font-size:1.25rem}
+.avatar.sm{width:30px;height:30px;font-size:.95rem}
+.pin-dots{display:flex;justify-content:center;gap:14px;margin-top:4px}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--muted)}
+.dot.on{background:var(--accent);border-color:var(--accent)}
+.pin-dots.err .dot{border-color:var(--owe)}
+.pin-err{color:var(--owe);min-height:1.4em;margin:0;font-weight:600}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pin-key{min-height:60px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:1.5rem;font-weight:600}
+.pin-key.small{font-size:1rem}
+.pin-key:active{background:var(--accent-soft)}
+.hint{font-size:.85rem;color:var(--muted);margin:0}
+
+/* Shell */
+.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px 4px}
+.logo-sm{width:34px;height:34px;flex:none;display:block}
+.logo-lg{width:120px;height:120px;justify-self:center;display:block}
+.brand{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:0;font-family:var(--font-display);font-size:1.6rem;text-transform:uppercase;letter-spacing:.02em;color:var(--accent)}
+.who{display:flex;align-items:center;gap:8px}
+.who-name{font-weight:600}
+.tabs-nav{display:flex;gap:4px;padding:0 10px;overflow-x:auto}
+.navbtn{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.navbtn.active{color:var(--ink);border-bottom-color:var(--accent)}
+.proto{background:var(--accent-soft);color:var(--ink);font-size:.85rem;padding:8px 16px}
+.content{max-width:1100px;margin:0 auto;padding:16px 16px 100px;display:grid;gap:22px}
+
+/* Board */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap}
+.input{min-height:44px;padding:.5rem .8rem;border-radius:10px;border:1px solid var(--line);background:var(--surface);min-width:0}
+.search{flex:1 1 220px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--surface);border-radius:12px;padding:10px 14px;box-shadow:var(--shadow)}
+.stat-l{font-size:.85rem;color:var(--muted)}
+.stat-v{font-family:var(--font-display);font-size:1.7rem;line-height:1.1}
+.sec{font-family:var(--font-display);font-size:1.35rem;text-transform:uppercase;letter-spacing:.03em;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sec-hint{font-family:var(--font-body);text-transform:none;letter-spacing:0;font-size:.85rem;font-weight:400;color:var(--muted)}
+.sec-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}
+.seg button{border:0;background:var(--surface);padding:.4rem .8rem;font-weight:600;color:var(--muted);min-height:36px}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.fav-grid{columns:290px;column-gap:12px}
+.fav-grid > .fav-card{break-inside:avoid;margin-bottom:12px;width:100%}
+.fav-card{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px;display:grid;gap:8px;min-width:0}
+.fav-card .pos{padding:6px 0}
+.pill.plain{background:transparent;color:var(--ink);font-size:1.05rem;padding:0 .2rem}
+.name-wrap{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+.name-wrap .fav-name,.name-wrap .g-link{flex:0 1 auto}
+.info{flex:none;width:20px;height:20px;border-radius:50%;border:0;padding:0;background:#c62828;color:#fff;font:700 13px/20px Georgia,serif;font-style:italic;display:inline-grid;place-items:center}
+.note-panel{display:grid;gap:6px}
+.note-panel textarea{width:100%;min-height:70px;resize:vertical;padding:.6rem .8rem;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
+.note-panel.has textarea{border-color:#c62828;background:var(--owe-soft)}
+.note-meta{font-size:.82rem;color:var(--muted)}
+.art-search{margin-bottom:10px;width:100%}
+.fav-head{display:flex;align-items:center;gap:6px;min-width:0}
+.team-tag{justify-self:start;font-size:.8rem;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:.1rem .6rem;margin-top:-6px}
+.more{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--paper-line);padding:8px 0;color:var(--accent);font-weight:600}
+.pick-list{display:grid;gap:6px;max-height:50vh;overflow:auto;padding-right:2px}
+.pick-h{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:8px 0 2px}
+.pick{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:48px}
+.pick:hover{border-color:var(--accent)}
+.pick:active{background:var(--accent-soft)}
+.pick-price{color:var(--muted);font-variant-numeric:tabular-nums}
+.pick-count{font-family:var(--font-display);font-size:1.1rem;color:var(--accent);min-width:2.2rem;text-align:right}
+.team-sec{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:12px}
+.team-sec > summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none}
+.team-sec > summary::-webkit-details-marker{display:none}
+.team-sec > summary::before{content:"▸";color:var(--muted);margin-right:4px;transition:transform .15s}
+.team-sec[open] > summary::before{transform:rotate(90deg)}
+.team-name{flex:1;font-family:var(--font-display);font-size:1.3rem;text-transform:uppercase;letter-spacing:.02em}
+.team-meta{color:var(--muted);font-size:.9rem;white-space:nowrap}
+.team-sec .guest-list{box-shadow:none;border-radius:0;border-top:1px solid var(--line)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.3rem .8rem;font-weight:600;font-size:.9rem;color:var(--muted);min-height:36px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.fav-name{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font-weight:700;font-size:1.1rem;overflow-wrap:anywhere}
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.qbtn{display:grid;gap:0;justify-items:center;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:56px}
+.qbtn:hover{border-color:var(--accent)}
+.qbtn:active{background:var(--accent-soft)}
+.q-plus{font-family:var(--font-display);font-size:1.3rem;color:var(--accent);line-height:1}
+.q-name{font-size:.82rem;text-align:center;overflow-wrap:anywhere}
+.fav-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--paper-line);padding-top:10px}
+.fav-card .pos-list{margin-top:-4px}
+.fav-card .pos-total{font-size:1.3rem;padding-top:8px}
+.fav-card .btn-pay{min-width:0}
+.quick-row{display:flex;flex-wrap:wrap;gap:6px}
+.chip-add{border:1px dashed var(--accent);color:var(--accent);background:transparent;border-radius:999px;padding:.3rem .75rem;font-weight:600;font-size:.9rem;min-height:36px}
+.chip-add:hover,.chip-add:active{background:var(--accent-soft)}
+.ctl-gap{width:36px;height:36px}
+.fav-open{justify-self:start;background:none;border:0;padding:0;color:var(--accent);font-weight:600}
+.pill{display:inline-block;padding:.15rem .55rem;border-radius:999px;font-weight:700;font-size:.9rem;white-space:nowrap}
+.pill.owe{background:var(--owe-soft);color:var(--owe)}
+.pill.zero{background:var(--bg);color:var(--muted);font-weight:600}
+.pill.credit{background:var(--accent-soft);color:var(--credit)}
+.star{background:none;border:0;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:var(--muted);flex:none}
+.star.on{color:#d79b00}
+.star svg{width:24px;height:24px}
+.guest-list{list-style:none;margin:0;padding:0;background:var(--surface);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.guest-list li{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-top:1px solid var(--line)}
+.guest-list li:first-child{border-top:0}
+.g-link{flex:1;min-width:0;text-align:left;background:none;border:0;padding:12px 4px;font-weight:600;overflow-wrap:anywhere}
+.empty{color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:14px;margin:0}
+
+/* Guest */
+.back{justify-self:start;background:none;border:0;padding:0;color:var(--accent);font-weight:600}
+.g-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.g-title{display:flex;gap:6px;align-items:flex-start;min-width:0}
+.g-name{font-family:var(--font-display);font-size:2.1rem;line-height:1.05;overflow-wrap:anywhere}
+.g-bal{display:grid;justify-items:end;gap:4px}
+.big-num{font-family:var(--font-display);font-size:2.6rem;line-height:1}
+.big-num.owe{color:var(--owe)}
+.big-num.credit,.pay-big.credit,.pos-total.credit{color:var(--credit)}
+.pay-big.zero{color:var(--muted)}
+.btn-pay{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:150px}
+.subtabs{display:flex;gap:6px;flex-wrap:wrap}
+.subtab{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.35rem .9rem;font-weight:600;color:var(--muted);min-height:38px}
+.subtab.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.zettel-layout{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:820px){.zettel-layout{grid-template-columns:1.15fr 1fr;align-items:start}}
+.panel{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:14px;min-width:0}
+.paper{background:var(--paper);border-top:4px dashed var(--paper-line)}
+.cat{margin-bottom:12px}
+.cat-h{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+.art-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.art-btn{display:grid;gap:2px;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:60px}
+.art-btn:hover{border-color:var(--accent)}
+.art-btn:active{background:var(--accent-soft)}
+.art-name{font-weight:600;font-size:.95rem;overflow-wrap:anywhere}
+.art-price{font-size:.85rem;color:var(--muted)}
+.pos-list{list-style:none;margin:0;padding:0}
+.pos{display:grid;grid-template-columns:3.2rem 1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--paper-line)}
+.pos-qty{font-family:var(--font-display);font-size:1.25rem}
+.pos-name{min-width:0;overflow-wrap:anywhere}
+.pos-sum{font-weight:600;text-align:right}
+.pos.pay .pos-sum{color:var(--accent)}
+.pos-ctl{display:flex;gap:4px}
+.ctl{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:1.1rem}
+.pos-total{display:flex;justify-content:space-between;padding:12px 0 4px;font-family:var(--font-display);font-size:1.5rem}
+.detail{margin-top:10px}
+.detail summary{cursor:pointer;color:var(--accent);font-weight:600;padding:6px 0}
+.entries{list-style:none;margin:6px 0 0;padding:0;font-size:.9rem}
+.entries li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--paper-line)}
+.entries .when{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.entries .struck .what{text-decoration:line-through;color:var(--muted)}
+.entries .note{grid-column:2;color:var(--owe);font-size:.82rem}
+.g-actions{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
+.arch{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);padding:4px 14px;margin-bottom:10px}
+.arch summary{cursor:pointer;padding:10px 0;font-weight:600}
+
+/* Lists / tables */
+.page-h{font-family:var(--font-display);font-size:2rem;text-transform:uppercase}
+.card{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:14px}
+.add-form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:end}
+.field{display:grid;gap:4px;font-size:.85rem;color:var(--muted);font-weight:600}
+.field .input{color:var(--ink);font-weight:400}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.rows{display:grid;gap:0;background:var(--surface);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.row{display:grid;gap:8px;padding:10px 12px;border-top:1px solid var(--line);grid-template-columns:2fr 1fr 1.4fr auto auto;align-items:center}
+.row:first-child{border-top:0}
+.row.head{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg)}
+.team .row{grid-template-columns:2fr 1fr 5.5rem 7rem}
+@media (max-width:640px){
+  .row{grid-template-columns:1fr 1fr}
+  .row .input:first-child{grid-column:1/-1}
+  .row.head{display:none}
+  .team .row{grid-template-columns:1fr 1fr}
+}
+.log-list{list-style:none;margin:0;padding:0;background:var(--surface);border-radius:14px;box-shadow:var(--shadow)}
+.log-list li{display:grid;grid-template-columns:8.5rem 1fr;gap:2px 12px;padding:10px 14px;border-top:1px solid var(--line);font-size:.95rem}
+.log-list li:first-child{border-top:0}
+.log-list .when{color:var(--muted);font-variant-numeric:tabular-nums}
+.log-list .by{font-weight:600}
+@media (max-width:520px){.log-list li{grid-template-columns:1fr}}
+
+/* Statistik */
+.stat-nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.stat-nav .seg{margin:0}
+.stat-step{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stat-label{font-weight:700;min-width:11rem;text-align:center}
+.stab{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.stab-r{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem 6.5rem;gap:10px;align-items:center;padding:10px 14px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line)}
+.stab-r:first-child{border-top:0}
+.stab-r.head{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg)}
+.stab-r.head span:not(:first-child){text-align:right}
+.stab-r.total{font-weight:700;background:var(--bg)}
+.stab-r .num{text-align:right;font-variant-numeric:tabular-nums}
+button.stab-r:hover{background:var(--accent-soft)}
+.stab-name{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.bar{display:block;height:5px;border-radius:3px;background:var(--bg)}
+.bar span{display:block;height:100%;border-radius:3px;background:var(--accent)}
+
+/* Notizen */
+.memo-layout{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:820px){.memo-layout{grid-template-columns:1fr 1fr;align-items:start}}
+.memo-add{display:flex;gap:8px;margin-bottom:10px}
+.memo-add .input{flex:1}
+.memo-list{list-style:none;margin:0;padding:0}
+.memo{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.memo-check{display:grid;place-items:center;width:36px;height:36px}
+.memo-check input{width:22px;height:22px;accent-color:var(--accent)}
+.memo-body{display:grid;gap:2px;min-width:0}
+.memo-text{overflow-wrap:anywhere;white-space:pre-wrap;font-weight:600}
+.memo.done .memo-text{text-decoration:line-through;color:var(--muted);font-weight:400}
+.badge{display:inline-block;min-width:1.3rem;padding:0 .35rem;margin-left:5px;border-radius:999px;background:var(--owe);color:#fff;font-size:.75rem;line-height:1.3rem;text-align:center}
+
+/* Dialog + toast */
+.overlay{position:fixed;inset:0;background:rgba(10,20,15,.45);display:grid;place-items:center;padding:16px;z-index:20}
+.dialog{background:var(--surface);border-radius:16px;padding:20px;width:min(440px,100%);display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+.dlg-h{font-family:var(--font-display);font-size:1.6rem;text-transform:uppercase}
+.dlg-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.dlg-err{color:var(--owe);margin:0;font-weight:600;min-height:1.2em}
+.pay-big{font-family:var(--font-display);font-size:2.4rem;color:var(--owe);line-height:1}
+.divider{border:0;border-top:1px solid var(--line);margin:2px 0}
+#toast{position:fixed;left:0;right:0;bottom:16px;display:flex;justify-content:center;pointer-events:none;z-index:30;padding:0 16px}
+.toast-in{pointer-events:auto;background:#17241d;color:#f2f7f3;border-radius:12px;padding:12px 16px;display:flex;gap:16px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:520px}
+@media (prefers-reduced-motion:no-preference){
+  .toast-in{animation:up .18s ease-out}
+  @keyframes up{from{transform:translateY(8px);opacity:.6}to{transform:none;opacity:1}}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast" aria-live="polite"></div>
+<script>
+"use strict";
+/* ---------- Hilfsfunktionen ---------- */
+const KEY = "sportheim-zettel-v3";
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const fmt = c => (c / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+function parseEuro(s){
+  s = String(s || "").trim().replace("€", "").replace(/\s/g, "").replace(/\.(?=\d{3}\b)/g, "").replace(",", ".");
+  if (!s) return null;
+  const n = Number(s);
+  return isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+}
+function fmtDate(ts){
+  const d = new Date(ts), now = new Date();
+  const t = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 864e5);
+  if (diff === 0) return "heute " + t;
+  if (diff === 1) return "gestern " + t;
+  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: d.getFullYear() !== now.getFullYear() ? "numeric" : undefined }) + " " + t;
+}
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)){
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else if (k === "value") el.value = v;
+    else if (k === "checked") el.checked = !!v;
+    else if (k === "open") el.open = !!v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(Infinity)){
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const groupBy = (arr, fn) => arr.reduce((m, x) => ((m[fn(x)] ||= []).push(x), m), {});
+const initials = n => (n || "?").split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+
+/* ---------- Daten ---------- */
+let S = null;      // gesamter Datenbestand
+let me = null;     // angemeldete Mitarbeiter-ID
+let view = { name: "favs" };
+let q = "", onlyOpen = false, detailOpen = false, logFilter = "", byTeam = true, teamFilter = "";
+const collapsed = new Set();
+const NO_TEAM = "Ohne Mannschaft";
+/* Mannschaften, die immer zur Auswahl stehen – auch wenn noch kein Gast drin ist */
+const FIXED_TEAMS = ["1. Herren", "2. Herren", "Damen", "Walking", "Altliga"];
+const teams = () => [...new Set([...FIXED_TEAMS, ...S.guests.map(g => (g.group || "").trim()).filter(Boolean)])].sort((a, b) => a.localeCompare(b, "de"));
+let loginSel = null, pinBuf = "", pinErr = "";
+let statMode = "day", statAnchor = null;
+
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load(){
+  try { const r = localStorage.getItem(KEY); if (r) { S = JSON.parse(r); migrate(); return; } } catch (e) {}
+  seed();
+}
+/* ältere Daten ergänzen: Notizliste + mindestens ein Chef */
+function migrate(){
+  S.memo ||= [];
+  if (!S.staff.some(s => s.boss && !s.removed)){
+    const c = S.staff.find(s => !s.removed && s.name === "Chef") || S.staff.find(s => !s.removed);
+    if (c) c.boss = true;
+  }
+  S.dataVer ||= 4; // Gästelisten kommen seit v8 nur noch über die Sicherungsdatei, nicht mehr aus dem Code
+  save();
+}
+const isBoss = id => !!(S.staff.find(s => s.id === id) || {}).boss;
+const staffName = id => (S.staff.find(s => s.id === id) || { name: "unbekannt" }).name;
+const guestById = id => S.guests.find(g => g.id === id);
+const fullName = g => [g.first, g.last].filter(Boolean).join(" ");
+const guestName = id => { const g = guestById(id); return g ? fullName(g) : ""; };
+const openEntries = gid => S.entries.filter(e => e.guestId === gid && !e.deleted && !e.settled);
+function balance(gid){
+  return openEntries(gid).reduce((s, e) => s + (e.type === "item" ? e.price : -e.amount), 0);
+}
+function sortedGuests(){
+  return S.guests.slice().sort((a, b) => (a.last || a.first).localeCompare(b.last || b.first, "de") || a.first.localeCompare(b.first, "de"));
+}
+function addLog(gid, text, o = {}){
+  S.log.push({ id: uid(), ts: o.ts || Date.now(), by: o.by || me, guestId: gid, gname: gid ? guestName(gid) : "", text });
+}
+
+/* ---------- Aktionen ---------- */
+function addItem(gid, aid, o = {}){
+  const a = S.articles.find(x => x.id === aid);
+  if (!a) return;
+  const e = { id: uid(), guestId: gid, type: "item", articleId: a.id, name: a.name, price: a.price,
+              ts: o.ts || Date.now(), by: o.by || me, deleted: null, settled: null };
+  S.entries.push(e);
+  addLog(gid, `+1 ${a.name} (${fmt(a.price)})`, o);
+  if (!o.silent){
+    save(); render();
+    toast(`${a.name} für ${guestName(gid)} notiert`, () => strike(e.id, "rückgängig gemacht", { quiet: true }));
+  }
+  return e;
+}
+function strike(eid, reason = "gestrichen", o = {}){
+  const e = S.entries.find(x => x.id === eid);
+  if (!e || e.deleted) return;
+  e.deleted = { ts: o.ts || Date.now(), by: o.by || me, reason };
+  const what = e.type === "item" ? `${e.name} (${fmt(e.price)})` : payText(e);
+  addLog(e.guestId, `${reason}: ${what}`, o);
+  if (!o.silent){
+    save(); render();
+    if (!o.quiet) toast(`${e.type === "item" ? e.name : PAY_LABEL[payKind(e)]} gestrichen`, () => restore(eid));
+  }
+}
+function restore(eid){
+  const e = S.entries.find(x => x.id === eid);
+  if (!e || !e.deleted) return;
+  e.deleted = null;
+  addLog(e.guestId, `wiederhergestellt: ${e.type === "item" ? e.name : payText(e)}`);
+  save(); render();
+}
+const PAY_LABEL = { partial: "Teilzahlung", final: "Bezahlt", deposit: "Einzahlung", carry: "Guthaben-Übertrag", payout: "Guthaben ausgezahlt" };
+const payKind = e => e.kind || (e.final ? "final" : "partial");
+const payText = e => `${PAY_LABEL[payKind(e)]} ${fmt(Math.abs(e.amount))}`;
+function pushPay(gid, amount, kind, ts, by){
+  const e = { id: uid(), guestId: gid, type: "payment", amount, kind, ts, by, deleted: null, settled: null };
+  S.entries.push(e); return e;
+}
+/* Zettel abschließen: alle offenen Einträge wandern ins Archiv */
+function settle(gid, ts, by){
+  const sid = uid();
+  const total = openEntries(gid).filter(e => e.type === "item").reduce((s2, e) => s2 + e.price, 0);
+  S.entries.filter(e => e.guestId === gid && !e.settled).forEach(e => e.settled = sid);
+  S.settlements.push({ id: sid, guestId: gid, ts, by, total });
+  return total;
+}
+/* Geld rein: begleicht zuerst den offenen Betrag, ein Rest wird Guthaben */
+function pay(gid, cents, o = {}){
+  if (!(cents > 0)) return;
+  const bal = balance(gid), ts = o.ts || Date.now(), by = o.by || me;
+  if (bal > 0 && cents >= bal){
+    pushPay(gid, bal, "final", ts, by);
+    const total = settle(gid, ts, by);
+    addLog(gid, `Zettel komplett bezahlt: ${fmt(bal)} (Zettel-Summe ${fmt(total)})`, o);
+    const rest = cents - bal;
+    if (rest > 0){ pushPay(gid, rest, "deposit", ts + 1, by); addLog(gid, `Einzahlung: ${fmt(rest)}, Guthaben jetzt ${fmt(rest)}`, { ...o, ts: ts + 1 }); }
+  } else if (bal > 0){
+    pushPay(gid, cents, "partial", ts, by);
+    addLog(gid, `Teilzahlung: ${fmt(cents)}, noch offen ${fmt(bal - cents)}`, o);
+  } else {
+    pushPay(gid, cents, "deposit", ts, by);
+    addLog(gid, `Einzahlung: ${fmt(cents)}, Guthaben jetzt ${fmt(cents - bal)}`, o);
+  }
+  if (!o.silent){ save(); render(); }
+}
+/* Guthaben bleibt, die verbrauchten Getränke kommen ins Archiv */
+function closeWithCredit(gid){
+  const bal = balance(gid), ts = Date.now();
+  if (bal > 0) return;
+  const total = settle(gid, ts, me);
+  if (bal < 0) pushPay(gid, -bal, "carry", ts + 1, me);
+  addLog(gid, `Zettel abgeschlossen (Verbrauch ${fmt(total)}), Guthaben ${fmt(-bal)} übertragen`);
+  save(); render();
+}
+function payout(gid){
+  const bal = balance(gid), ts = Date.now();
+  if (bal >= 0) return;
+  pushPay(gid, bal, "payout", ts, me);
+  settle(gid, ts, me);
+  addLog(gid, `Guthaben ausgezahlt: ${fmt(-bal)}`);
+  save(); render();
+}
+function toggleFav(g){
+  g.fav = !g.fav;
+  save(); render();
+}
+
+/* ---------- Beispieldaten ---------- */
+function seed(){
+  const now = Date.now(), H = 36e5, D = 24 * H;
+  S = { staff: [ { id: "s1", name: "Chef", pin: "1234", boss: true }, { id: "s2", name: "Lisa", pin: "1111" }, { id: "s3", name: "Tom", pin: "2222" } ],
+        articles: [], guests: [], entries: [], log: [], settlements: [], memo: [] };
+  const A = (name, price, cat, quick) => { const a = { id: uid(), name, price, cat, quick: !!quick, archived: false }; S.articles.push(a); return a.id; };
+  const kaffee = A("Kaffee", 200, "Heißgetränke", true);
+  A("Tee", 180, "Heißgetränke");
+  const pils = A("Pils 0,5 l", 350, "Bier", true);
+  const radler = A("Radler 0,5 l", 350, "Bier");
+  A("Weizen alkoholfrei 0,5 l", 380, "Bier");
+  const wasser = A("Wasser 0,5 l", 200, "Alkoholfrei", true);
+  const cola = A("Cola 0,33 l", 250, "Alkoholfrei");
+  const schorle = A("Apfelschorle 0,5 l", 280, "Alkoholfrei");
+  const wurst = A("Bratwurst im Brötchen", 350, "Essen");
+  const kuchen = A("Kuchen", 250, "Essen");
+  S.dataVer = 4; // keine Gäste im Code – echte Gästeliste per „Sicherung einspielen“
+  S.memo.push(
+    { id: uid(), kind: "order", text: "Pils-Fass 50 l", ts: now - 5 * H, by: "s2", done: null, deleted: null },
+    { id: uid(), kind: "order", text: "Apfelschorle 0,5 l (2 Kisten)", ts: now - 2 * D, by: "s3", done: { ts: now - D, by: "s1" }, deleted: null },
+    { id: uid(), kind: "note", text: "Samstag 14 Uhr Heimspiel 1. Herren – Bratwürste vorbereiten", ts: now - 2 * D, by: "s1", done: null, deleted: null });
+  save();
+}
+
+/* ---------- Oberfläche ---------- */
+function render(){
+  const app = document.getElementById("app");
+  const a = document.activeElement, fid = a && a.id, pos = a && a.selectionStart;
+  const oldArt = document.getElementById("art-search"), artQ = oldArt ? oldArt.value : "";
+  app.replaceChildren(me ? shell() : loginView());
+  const newArt = document.getElementById("art-search");
+  if (newArt && artQ){ newArt.value = artQ; filterTiles(newArt); }
+  if (fid){
+    const el = document.getElementById(fid);
+    if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")){ el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} }
+  }
+}
+function go(name){ view = { name }; window.scrollTo(0, 0); render(); }
+function openGuest(id){ view = { name: "guest", guestId: id, tab: "zettel", from: view.name === "guest" ? view.from : (view.name === "guests" || view.name === "log" ? view.name : "favs") }; detailOpen = false; window.scrollTo(0, 0); render(); }
+function logout(){ me = null; loginSel = null; pinBuf = ""; render(); }
+
+function loginView(){
+  return h("main", { class: "login" },
+    h("div", { class: "login-card" },
+      h("img", { class: "logo-lg", src: "logo.png", alt: "Vereinslogo 1. FC LoLa 1948 e. V.", width: "120", height: "120" }),
+      h("h1", { class: "brand-lg" }, "Sportheim-Zettel"),
+      h("p", { class: "muted", style: "margin:0" }, loginSel ? `Code für ${staffName(loginSel)} eingeben` : "Wer steht an der Theke?"),
+      !loginSel
+        ? h("div", { class: "staff-grid" }, S.staff.filter(s => !s.removed).map(s => h("button", { class: "staff-tile", onclick: () => { loginSel = s.id; pinBuf = ""; pinErr = ""; render(); } }, h("span", { class: "avatar" }, initials(s.name)), s.name)))
+        : [
+            h("div", { class: "pin-dots" + (pinErr ? " err" : ""), "aria-label": `${pinBuf.length} von 4 Ziffern` }, [0, 1, 2, 3].map(i => h("span", { class: "dot" + (i < pinBuf.length ? " on" : "") }))),
+            h("p", { class: "pin-err", role: "alert" }, pinErr || " "),
+            h("div", { class: "pinpad" }, ["1","2","3","4","5","6","7","8","9","Zurück","0","Löschen"].map(k =>
+              h("button", { class: "pin-key" + (k.length > 1 ? " small" : ""), onclick: () => pinKey(k) }, k)))
+          ],
+      (() => { // Hinweis nur, solange noch Beispiel-Mitarbeiter mit Beispiel-Code existieren
+        const ex = [["Chef", "1234"], ["Lisa", "1111"], ["Tom", "2222"]].filter(([n, p]) => S.staff.some(s => !s.removed && s.name === n && s.pin === p));
+        return ex.length ? h("p", { class: "hint" }, "Beispiel-Codes: " + ex.map(([n, p]) => `${n} ${p}`).join(" · ")) : null; })()));
+}
+function pinKey(k){
+  if (k === "Zurück"){ loginSel = null; pinBuf = ""; pinErr = ""; render(); return; }
+  if (k === "Löschen"){ pinBuf = pinBuf.slice(0, -1); render(); return; }
+  if (pinBuf.length >= 4) return;
+  pinBuf += k; pinErr = "";
+  if (pinBuf.length === 4){
+    const s = S.staff.find(x => x.id === loginSel);
+    if (s && s.pin === pinBuf){ me = s.id; loginDay = bdayStart(Date.now()); loginSel = null; pinBuf = ""; view = { name: "favs" }; }
+    else { pinErr = "Falscher Code, bitte nochmal."; pinBuf = ""; }
+  }
+  render();
+}
+document.addEventListener("keydown", e => {
+  if (document.getElementById("modal").firstChild){ if (e.key === "Escape") closeDialog(); return; }
+  if (!me && loginSel){
+    if (/^\d$/.test(e.key)) pinKey(e.key);
+    else if (e.key === "Backspace") pinKey("Löschen");
+    else if (e.key === "Escape") pinKey("Zurück");
+  }
+});
+
+function shell(){
+  const openNotes = S.memo.filter(m => m.kind === "note" && !m.done && !m.deleted).length;
+  const nav = [["favs", "Favoriten"], ["guests", "Alle Gäste"], ["memo", "Notizen", openNotes], ["articles", "Artikel"], ["team", "Team"], ["log", "Verlauf"]];
+  if (isBoss(me)) nav.push(["stats", "Statistik"]);
+  const content = view.name === "guest" ? guestView() : view.name === "articles" ? articlesView() : view.name === "memo" ? memoView() : view.name === "stats" ? statsView()
+    : view.name === "team" ? teamView() : view.name === "log" ? logView() : view.name === "guests" ? guestsView() : favsView();
+  return h("div", {},
+    h("header", { class: "top" },
+      h("div", { class: "top-row" },
+        h("button", { class: "brand", onclick: () => go("favs") }, h("img", { class: "logo-sm", src: "logo.png", alt: "", width: "34", height: "34" }), "Sportheim-Zettel"),
+        h("div", { class: "who" }, h("span", { class: "avatar sm" }, initials(staffName(me))), h("span", { class: "who-name" }, staffName(me)),
+          h("button", { class: "btn btn-ghost btn-sm", onclick: logout }, "Abmelden"))),
+      h("nav", { class: "tabs-nav", "aria-label": "Bereiche" }, nav.map(([k, l, n]) =>
+        h("button", { class: "navbtn" + (view.name === k || (view.name === "guest" && view.from === k) ? " active" : ""), onclick: () => go(k) }, l,
+          n ? h("span", { class: "badge", "aria-label": `${n} offene ${n === 1 ? "Notiz" : "Notizen"}` }, String(n)) : null)))),
+    isBoss(me) && (!S.lastBackup || Date.now() - S.lastBackup > 7 * 864e5)
+      ? h("div", { class: "proto" }, S.lastBackup ? "Die letzte Datensicherung ist älter als 7 Tage. " : "Es wurde noch keine Datensicherung gemacht. ",
+          h("button", { class: "linkbtn", onclick: () => go("team") }, "Jetzt sichern"))
+      : null,
+    h("main", { class: "content" }, content));
+}
+
+const STAR = on => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24");
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", "M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.6l6.1-.8z");
+  p.setAttribute("fill", on ? "currentColor" : "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "1.8"); p.setAttribute("stroke-linejoin", "round");
+  s.append(p); return s; };
+const starBtn = g => h("button", { class: "star" + (g.fav ? " on" : ""), "aria-pressed": g.fav ? "true" : "false",
+  "aria-label": g.fav ? `${fullName(g)} von den Favoriten nehmen` : `${fullName(g)} zu den Favoriten`, onclick: () => toggleFav(g) }, STAR(g.fav));
+function balPill(b){
+  if (b > 0) return h("span", { class: "pill owe" }, fmt(b));
+  if (b < 0) return h("span", { class: "pill credit" }, "Guthaben " + fmt(-b));
+  return h("span", { class: "pill zero" }, "leer");
+}
+const stat = (l, v) => h("div", { class: "stat" }, h("div", { class: "stat-l" }, l), h("div", { class: "stat-v" }, v));
+const matches = g => !q || fullName(g).toLowerCase().includes(q.toLowerCase().trim());
+
+function searchBar(){
+  return h("div", { class: "toolbar" },
+    h("label", { class: "sr", for: "search" }, "Gast suchen"),
+    h("input", { id: "search", class: "input search", type: "search", placeholder: "Gast suchen …", value: q, autocomplete: "off", oninput: e => { q = e.target.value; render(); } }),
+    h("button", { class: "btn btn-primary", onclick: newGuestDialog }, "+ Neuer Gast"));
+}
+function favsView(){
+  const favs = sortedGuests().filter(g => g.fav).filter(matches);
+  const quick = S.articles.filter(a => a.quick && !a.archived);
+  return [
+    searchBar(),
+    favs.length ? h("div", { class: "fav-grid" }, favs.map(g => favCard(g, quick)))
+      : h("p", { class: "empty" }, q ? "Kein Favorit passt zur Suche." : "Noch keine Favoriten. Unter „Alle Gäste“ auf den Stern tippen, dann erscheint der Zettel hier.")
+  ];
+}
+function guestRow(g){
+  return h("li", {}, starBtn(g), h("span", { class: "name-wrap" }, h("button", { class: "g-link", onclick: () => openGuest(g.id) }, fullName(g)), infoBadge(g)), balPill(balance(g.id)));
+}
+function guestsView(){
+  const all = sortedGuests().filter(matches).filter(g => !onlyOpen || balance(g.id) !== 0);
+  const openG = S.guests.filter(g => balance(g.id) > 0);
+  const tlist = teams();
+  const shown = teamFilter ? all.filter(g => (g.group || NO_TEAM) === teamFilter) : all;
+  let listPart;
+  if (!shown.length) listPart = h("p", { class: "empty" }, q ? `Kein Gast mit „${q}“ gefunden.` : "Keine Gäste gefunden.");
+  else if (byTeam){
+    const grouped = groupBy(shown, g => (g.group || "").trim() || NO_TEAM);
+    const names = Object.keys(grouped).sort((x, y) => x === NO_TEAM ? 1 : y === NO_TEAM ? -1 : x.localeCompare(y, "de"));
+    listPart = names.map(t => {
+      const arr = grouped[t], sum = arr.reduce((s2, g) => s2 + Math.max(0, balance(g.id)), 0), openN = arr.filter(g => balance(g.id) > 0).length;
+      return h("details", { class: "team-sec", open: !collapsed.has(t), ontoggle: e => { e.target.open ? collapsed.delete(t) : collapsed.add(t); } },
+        h("summary", {}, h("span", { class: "team-name" }, t), h("span", { class: "team-meta" }, `${arr.length} ${arr.length === 1 ? "Gast" : "Gäste"} · ${openN} offen`), sum ? h("span", { class: "pill owe" }, fmt(sum)) : h("span", { class: "pill zero" }, "nichts offen")),
+        h("ul", { class: "guest-list" }, arr.map(guestRow)));
+    });
+  } else listPart = h("ul", { class: "guest-list" }, shown.map(guestRow));
+  return [
+    searchBar(),
+    h("div", { class: "stats" }, stat("Offene Zettel", String(openG.length)), stat("Insgesamt offen", fmt(openG.reduce((s2, g) => s2 + balance(g.id), 0))), stat("Guthaben gesamt", fmt(S.guests.reduce((s2, g) => s2 + Math.max(0, -balance(g.id)), 0)))),
+    h("section", {},
+      h("div", { class: "sec-row" }, h("h2", { class: "sec" }, `Alle Gäste (${S.guests.length})`),
+        h("div", { class: "chips" },
+          h("div", { class: "seg", role: "group", "aria-label": "Ansicht" },
+            h("button", { class: byTeam ? "on" : "", onclick: () => { byTeam = true; render(); } }, "Nach Mannschaft"),
+            h("button", { class: byTeam ? "" : "on", onclick: () => { byTeam = false; render(); } }, "Liste A–Z")),
+          h("div", { class: "seg", role: "group", "aria-label": "Filter" },
+            h("button", { class: onlyOpen ? "" : "on", onclick: () => { onlyOpen = false; render(); } }, "Alle"),
+            h("button", { class: onlyOpen ? "on" : "", onclick: () => { onlyOpen = true; render(); } }, "Nur offene")))),
+      tlist.length ? h("div", { class: "chips", style: "margin-bottom:12px", role: "group", "aria-label": "Mannschaft wählen" },
+        h("button", { class: "chip" + (teamFilter ? "" : " on"), onclick: () => { teamFilter = ""; render(); } }, "Alle Mannschaften"),
+        [...tlist, NO_TEAM].map(t => h("button", { class: "chip" + (teamFilter === t ? " on" : ""), onclick: () => { teamFilter = t; render(); } }, t))) : null,
+      listPart)
+  ];
+}
+/* Artikel-Auswahl: Suchfeld + Gesamtliste, Tippen = +1, Fenster bleibt offen */
+function articlePicker(g){
+  const coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  const list = h("div", { class: "pick-list" });
+  const search = h("input", { id: "pick-search", class: "input", type: "search", placeholder: "Artikel suchen, z. B. Spezi", autocomplete: "off", oninput: draw });
+  function row(a){
+    const n = openEntries(g.id).filter(e => e.type === "item" && e.articleId === a.id).length;
+    return h("button", { class: "pick", onclick: () => { addItem(g.id, a.id); draw(); if (!coarse) search.focus(); }, "aria-label": `${a.name} für ${fullName(g)} notieren` },
+      h("span", { class: "art-name" }, a.name), h("span", { class: "pick-price" }, fmt(a.price)), h("span", { class: "pick-count" }, n ? n + " ×" : "+1"));
+  }
+  function draw(){
+    const term = search.value.trim().toLowerCase();
+    const arts = S.articles.filter(a => !a.archived);
+    if (term){
+      const hit = arts.filter(a => a.name.toLowerCase().includes(term) || (a.cat || "").toLowerCase().includes(term));
+      list.replaceChildren(...(hit.length ? hit.map(row) : [h("p", { class: "muted", style: "margin:0" }, `Kein Artikel mit „${search.value.trim()}“. Neue Artikel legst du unter „Artikel“ an.`)]));
+      return;
+    }
+    const kids = [];
+    const top = arts.filter(a => a.quick);
+    if (top.length){ kids.push(h("h3", { class: "pick-h" }, "Oft bestellt")); top.forEach(a => kids.push(row(a))); }
+    Object.entries(groupBy(arts, a => a.cat || "Sonstiges")).forEach(([c, arr]) => { kids.push(h("h3", { class: "pick-h" }, c)); arr.forEach(a => kids.push(row(a))); });
+    list.replaceChildren(...kids);
+  }
+  draw();
+  dialog(`Artikel für ${fullName(g)}`, h("div", { style: "display:grid;gap:10px" }, h("label", { class: "sr", for: "pick-search" }, "Artikel suchen"), search, list),
+    close => [h("button", { class: "btn btn-primary", onclick: close }, "Fertig")]);
+  if (coarse) search.blur(); // am Handy nicht sofort die Tastatur öffnen
+}
+function infoBadge(g){
+  if (!(g.note || "").trim()) return null;
+  return h("button", { class: "info", title: g.note, "aria-label": `Notiz zu ${fullName(g)} anzeigen`, onclick: () => dialog(`Notiz zu ${fullName(g)}`,
+    h("div", { style: "display:grid;gap:6px" }, h("p", { style: "margin:0;white-space:pre-wrap" }, g.note),
+      g.noteBy ? h("p", { class: "note-meta", style: "margin:0" }, `Zuletzt geändert von ${staffName(g.noteBy)}, ${fmtDate(g.noteTs)}`) : null),
+    close => [h("button", { class: "btn", onclick: () => { close(); openGuest(g.id); } }, "Zettel öffnen"), h("button", { class: "btn btn-primary", onclick: close }, "OK")]) }, "i");
+}
+function favCard(g, quick){
+  const b = balance(g.id);
+  return h("article", { class: "fav-card paper" },
+    h("div", { class: "fav-head" }, starBtn(g), h("span", { class: "name-wrap" }, h("button", { class: "fav-name", onclick: () => openGuest(g.id) }, fullName(g)), infoBadge(g)),
+      b > 0 ? h("span", { class: "pill plain" }, fmt(b)) : balPill(b)),
+    g.group ? h("span", { class: "team-tag" }, g.group) : null,
+    positionList(g, "Noch nichts notiert.", 5, true),
+    h("button", { class: "chip-add", onclick: () => articlePicker(g) }, "+ Artikel hinzufügen"),
+    h("div", { class: "fav-foot" },
+      h("button", { class: "fav-open", onclick: () => openGuest(g.id) }, "Zettel öffnen →"),
+      h("button", { class: "btn btn-sm btn-pay", onclick: () => payDialog(g) }, b > 0 ? "Bezahlen" : "Einzahlen")));
+}
+/* Positionen eines Zettels: Menge × Artikel, Summe, −/+ und "Noch offen" */
+function positionList(g, emptyText, limit, noTotal){
+  const open = openEntries(g.id);
+  // auf den Favoriten-Karten (noTotal) nur Getränke, keine Zahlungs-/Einzahlungszeilen
+  const items = open.filter(e => e.type === "item"), pays = noTotal ? [] : open.filter(e => e.type === "payment");
+  if (!items.length && !pays.length) return h("p", { class: "empty" }, emptyText);
+  let groupList = Object.values(groupBy(items.slice().sort((a, b) => a.ts - b.ts), e => e.name + "|" + e.price));
+  let hidden = 0;
+  if (limit && groupList.length > limit){
+    // auf der Karte: die zuletzt benutzten Artikel zuerst
+    groupList.sort((x, y) => y[y.length - 1].ts - x[x.length - 1].ts);
+    hidden = groupList.length - limit;
+    groupList = groupList.slice(0, limit);
+  }
+  return [
+    h("ul", { class: "pos-list" },
+      groupList.map(arr => {
+        const e0 = arr[0], last = arr[arr.length - 1];
+        const canPlus = S.articles.some(a => a.id === e0.articleId && !a.archived && a.price === e0.price);
+        return h("li", { class: "pos" }, h("span", { class: "pos-qty" }, `${arr.length} ×`),
+          h("span", { class: "pos-name" }, e0.name, h("span", { class: "muted small" }, ` à ${fmt(e0.price)}`)),
+          h("span", { class: "pos-sum" }, fmt(e0.price * arr.length)),
+          h("span", { class: "pos-ctl" },
+            h("button", { class: "ctl", "aria-label": `Ein ${e0.name} streichen`, onclick: () => strike(last.id) }, "−"),
+            canPlus ? h("button", { class: "ctl", "aria-label": `Noch ein ${e0.name}`, onclick: () => addItem(g.id, e0.articleId) }, "+") : h("span", { class: "ctl-gap" })));
+      }),
+      pays.map(p => h("li", { class: "pos pay" }, h("span", { class: "pos-qty" }, ""),
+        h("span", { class: "pos-name" }, PAY_LABEL[payKind(p)], h("span", { class: "muted small" }, ` ${fmtDate(p.ts)}, ${staffName(p.by)}`)),
+        h("span", { class: "pos-sum" }, (p.amount > 0 ? "− " : "+ ") + fmt(Math.abs(p.amount))),
+        h("span", { class: "pos-ctl" }, h("button", { class: "ctl", "aria-label": `${PAY_LABEL[payKind(p)]} streichen`, onclick: () => strike(p.id) }, "×"), h("span", { class: "ctl-gap" }))))),
+    hidden ? h("button", { class: "more", onclick: () => openGuest(g.id) }, `+ ${hidden} weitere${hidden === 1 ? "r Artikel" : " Artikel"} – ganzen Zettel öffnen`) : null,
+    noTotal ? null : h("div", { class: "pos-total" + (balance(g.id) < 0 ? " credit" : "") }, h("span", {}, balance(g.id) < 0 ? "Guthaben" : "Noch offen"), h("span", {}, fmt(Math.abs(balance(g.id)))))
+  ];
+}
+
+function notePanel(g){
+  const has = !!(g.note || "").trim();
+  return h("div", { class: "note-panel" + (has ? " has" : "") },
+    h("label", { for: "g-note", class: "field" }, "Notiz zum Gast"),
+    h("textarea", { id: "g-note", rows: "2", placeholder: "z. B. „zahlt immer zum Monatsende“ oder „Limit 30 €“", value: g.note || "",
+      oninput: e => { g.note = e.target.value; save(); },
+      onchange: e => { const v = e.target.value.trim(); if (v === (g.noteLogged || "")) return;
+        g.note = v; g.noteLogged = v; g.noteBy = me; g.noteTs = Date.now();
+        addLog(g.id, v ? `Notiz: ${v}` : "Notiz gelöscht"); save(); render(); toast(v ? "Notiz gespeichert" : "Notiz gelöscht"); } }),
+    g.noteBy && has ? h("span", { class: "note-meta" }, `Zuletzt geändert von ${staffName(g.noteBy)}, ${fmtDate(g.noteTs)}`) : null);
+}
+function guestView(){
+  const g = guestById(view.guestId);
+  if (!g){ view = { name: "favs" }; return favsView(); }
+  const b = balance(g.id);
+  const open = openEntries(g.id);
+  const sets = S.settlements.filter(s => s.guestId === g.id).sort((x, y) => y.ts - x.ts);
+  const tab = view.tab;
+  const sub = (k, l) => h("button", { class: "subtab" + (tab === k ? " on" : ""), role: "tab", "aria-selected": tab === k ? "true" : "false", onclick: () => { view.tab = k; render(); } }, l);
+  return [
+    h("button", { class: "back", onclick: () => go(view.from) }, view.from === "guests" ? "← Alle Gäste" : view.from === "log" ? "← Verlauf" : "← Favoriten"),
+    h("div", { class: "g-head" },
+      h("div", { class: "g-title" }, starBtn(g), h("div", {}, h("h1", { class: "g-name" }, fullName(g)),
+        h("p", { class: "muted small", style: "margin:4px 0 0" }, g.group ? h("span", { class: "team-tag", style: "margin:0 6px 0 0" }, g.group) : null, `Angelegt von ${staffName(g.createdBy)}, ${fmtDate(g.createdAt)}`))),
+      h("div", { class: "g-bal" }, h("span", { class: "muted small" }, b < 0 ? "Guthaben" : "Offen"),
+        h("span", { class: "big-num" + (b > 0 ? " owe" : b < 0 ? " credit" : "") }, fmt(Math.abs(b))),
+        h("button", { class: "btn btn-pay", onclick: () => payDialog(g) }, b > 0 ? "Bezahlen / Einzahlen" : "Einzahlen"))),
+    notePanel(g),
+    h("div", { class: "subtabs", role: "tablist" }, sub("zettel", "Zettel"), sub("verlauf", "Verlauf"), sub("archiv", `Bezahlte Zettel (${sets.length})`)),
+    tab === "verlauf" ? guestLog(g) : tab === "archiv" ? archiveTab(sets) : zettelTab(g, open),
+    h("div", { class: "g-actions" },
+      h("button", { class: "btn btn-ghost btn-sm", onclick: () => editGuestDialog(g) }, "Name / Mannschaft ändern"),
+      h("button", { class: "btn btn-ghost btn-sm danger", onclick: () => deleteGuestDialog(g) }, "Gast löschen"))
+  ];
+}
+function zettelTab(g, open){
+  const cats = groupBy(S.articles.filter(a => !a.archived), a => a.cat || "Sonstiges");
+  const all = S.entries.filter(e => e.guestId === g.id && !e.settled).sort((a, b) => b.ts - a.ts);
+  return h("div", { class: "zettel-layout" },
+    h("section", { class: "panel" }, h("h2", { class: "sec" }, "Notieren", h("span", { class: "sec-hint" }, "Antippen = +1")),
+      h("label", { class: "sr", for: "art-search" }, "Artikel suchen"),
+      h("input", { id: "art-search", class: "input art-search", type: "search", placeholder: "Artikel suchen …", autocomplete: "off", oninput: e => filterTiles(e.target) }),
+      h("p", { id: "art-none", class: "muted", hidden: true, style: "margin:0" }, "Kein passender Artikel. Neue Artikel legst du unter „Artikel“ an."),
+      Object.entries(cats).map(([c, arr]) => h("div", { class: "cat" }, h("h3", { class: "cat-h" }, c),
+        h("div", { class: "art-grid" }, arr.map(a => h("button", { class: "art-btn", "data-s": (a.name + " " + (a.cat || "")).toLowerCase(), onclick: () => addItem(g.id, a.id), "aria-label": `${a.name} notieren` },
+          h("span", { class: "art-name" }, a.name), h("span", { class: "art-price" }, fmt(a.price)))))))),
+    h("section", { class: "panel paper" }, h("h2", { class: "sec" }, "Auf dem Zettel"),
+      positionList(g, "Der Zettel ist leer. Ein Getränk antippen, um es zu notieren."),
+      all.length ? h("details", { class: "detail", open: detailOpen, ontoggle: e => { detailOpen = e.target.open; } },
+        h("summary", {}, "Wer hat was wann notiert?"), entryList(all)) : null));
+}
+function filterTiles(input){
+  const term = input.value.trim().toLowerCase();
+  const panel = input.closest(".panel");
+  let any = false;
+  panel.querySelectorAll(".cat").forEach(cat => {
+    let vis = 0;
+    cat.querySelectorAll(".art-btn").forEach(b => { const ok = !term || b.dataset.s.includes(term); b.hidden = !ok; if (ok) vis++; });
+    cat.hidden = !vis; if (vis) any = true;
+  });
+  document.getElementById("art-none").hidden = any;
+}
+function entryText(e){ return e.type === "item" ? `${e.name}, ${fmt(e.price)}` : payText(e); }
+function entryList(list){
+  return h("ul", { class: "entries" }, list.map(e => h("li", { class: e.deleted ? "struck" : "" },
+    h("span", { class: "when" }, fmtDate(e.ts)),
+    h("span", { class: "what" }, entryText(e), h("span", { class: "muted" }, ` · ${staffName(e.by)}`)),
+    e.deleted ? h("span", { class: "note" }, `${e.deleted.reason || "gestrichen"} von ${staffName(e.deleted.by)}, ${fmtDate(e.deleted.ts)}`) : null)));
+}
+function guestLog(g){
+  const list = S.log.filter(l => l.guestId === g.id).sort((a, b) => b.ts - a.ts);
+  return h("ul", { class: "log-list" }, list.map(l => h("li", {}, h("span", { class: "when" }, fmtDate(l.ts)),
+    h("span", {}, h("span", { class: "by" }, staffName(l.by)), ": ", l.text))));
+}
+function archiveTab(sets){
+  if (!sets.length) return h("p", { class: "empty" }, "Noch kein Zettel komplett bezahlt.");
+  return h("div", {}, sets.map(s => h("details", { class: "arch" },
+    h("summary", {}, `${fmtDate(s.ts)} · ${fmt(s.total)} · kassiert von ${staffName(s.by)}`),
+    entryList(S.entries.filter(e => e.settled === s.id).sort((a, b) => a.ts - b.ts)))));
+}
+
+/* Artikel */
+function articlesView(){
+  const list = S.articles.filter(a => !a.archived);
+  const cats = [...new Set(list.map(a => a.cat).filter(Boolean))];
+  const err = h("p", { class: "dlg-err", role: "alert" });
+  return [
+    h("h1", { class: "page-h" }, "Artikel & Preise"),
+    h("p", { class: "muted", style: "margin:0;max-width:65ch" }, "Neue Preise gelten ab der nächsten Buchung. Was schon auf einem Zettel steht, behält seinen alten Preis. Artikel mit Haken bei „Oft bestellt“ stehen in der Artikel-Auswahl ganz oben."),
+    h("form", { class: "card add-form", onsubmit: e => {
+        e.preventDefault();
+        const name = document.getElementById("na-name").value.trim(), price = parseEuro(document.getElementById("na-price").value);
+        if (!name){ err.textContent = "Bitte einen Namen eingeben."; return; }
+        if (price == null){ err.textContent = "Preis bitte als Zahl eingeben, z. B. 2,50."; return; }
+        S.articles.push({ id: uid(), name, price, cat: document.getElementById("na-cat").value.trim(), quick: document.getElementById("na-quick").checked, archived: false });
+        addLog(null, `Artikel angelegt: ${name} (${fmt(price)})`); save(); render(); toast(`${name} angelegt`);
+      } },
+      h("label", { class: "field" }, "Name", h("input", { id: "na-name", class: "input", placeholder: "z. B. Spezi 0,5 l" })),
+      h("label", { class: "field" }, "Preis in €", h("input", { id: "na-price", class: "input", inputmode: "decimal", placeholder: "2,50" })),
+      h("label", { class: "field" }, "Kategorie", h("input", { id: "na-cat", class: "input", list: "cats", placeholder: "z. B. Alkoholfrei" })),
+      h("label", { class: "check" }, h("input", { id: "na-quick", type: "checkbox" }), "Oft bestellt"),
+      h("button", { class: "btn btn-primary", type: "submit" }, "Artikel hinzufügen"),
+      err),
+    h("datalist", { id: "cats" }, cats.map(c => h("option", { value: c }))),
+    h("div", { class: "rows" },
+      h("div", { class: "row head" }, h("span", {}, "Name"), h("span", {}, "Preis"), h("span", {}, "Kategorie"), h("span", {}, "Oft bestellt"), h("span", {}, "")),
+      list.map(a => h("div", { class: "row" },
+        h("input", { id: "an-" + a.id, class: "input", value: a.name, "aria-label": "Name", onchange: e => {
+          const v = e.target.value.trim(); if (!v){ e.target.value = a.name; return; }
+          addLog(null, `Artikel umbenannt: ${a.name} → ${v}`); a.name = v; save(); toast("Name gespeichert"); } }),
+        h("input", { id: "ap-" + a.id, class: "input", inputmode: "decimal", value: (a.price / 100).toFixed(2).replace(".", ","), "aria-label": `Preis ${a.name}`, onchange: e => {
+          const p = parseEuro(e.target.value); if (p == null){ e.target.value = (a.price / 100).toFixed(2).replace(".", ","); toast("Preis bitte als Zahl eingeben, z. B. 2,50"); return; }
+          if (p === a.price) return;
+          addLog(null, `Preis ${a.name}: ${fmt(a.price)} → ${fmt(p)}`); a.price = p; save(); toast(`Neuer Preis für ${a.name}: ${fmt(p)}`); } }),
+        h("input", { id: "ac-" + a.id, class: "input", list: "cats", value: a.cat || "", "aria-label": `Kategorie ${a.name}`, onchange: e => { a.cat = e.target.value.trim(); save(); render(); } }),
+        h("label", { class: "check" }, h("input", { type: "checkbox", checked: a.quick, onchange: e => { a.quick = e.target.checked; save(); } }), h("span", { class: "small" }, "Oft bestellt")),
+        h("button", { class: "btn btn-ghost btn-sm danger", onclick: () => dialog("Artikel entfernen?",
+          h("p", { style: "margin:0" }, `„${a.name}“ verschwindet aus der Auswahl. Bereits notierte Getränke bleiben auf den Zetteln.`),
+          close => [h("button", { class: "btn", onclick: close }, "Abbrechen"),
+                    h("button", { class: "btn btn-primary", onclick: () => { a.archived = true; addLog(null, `Artikel entfernt: ${a.name}`); save(); close(); render(); } }, "Entfernen")]) }, "Entfernen"))))
+  ];
+}
+
+/* Team */
+function teamView(){
+  const boss = isBoss(me), bossCount = S.staff.filter(s => !s.removed && s.boss).length;
+  const err = h("p", { class: "dlg-err", role: "alert" });
+  return [
+    h("h1", { class: "page-h" }, "Team"),
+    h("p", { class: "muted", style: "margin:0;max-width:65ch" }, "Jede Person meldet sich mit ihrem 4-stelligen Code an. So steht bei jedem Eintrag, wer ihn gemacht hat. Das Häkchen „Chef“ schaltet den Reiter „Statistik“ frei. Nur Chefs können es setzen, und mindestens ein Chef muss bleiben. Die Codes der Chefs sehen nur Chefs."),
+    h("form", { class: "card add-form", onsubmit: e => {
+        e.preventDefault();
+        const name = document.getElementById("ns-name").value.trim(), pin = document.getElementById("ns-pin").value.trim();
+        if (!name){ err.textContent = "Bitte einen Namen eingeben."; return; }
+        if (!/^\d{4}$/.test(pin)){ err.textContent = "Der Code muss aus genau 4 Ziffern bestehen."; return; }
+        S.staff.push({ id: uid(), name, pin }); addLog(null, `Mitarbeiter angelegt: ${name}`); save(); render(); toast(`${name} kann sich jetzt anmelden`);
+      } },
+      h("label", { class: "field" }, "Name", h("input", { id: "ns-name", class: "input", placeholder: "z. B. Jana" })),
+      h("label", { class: "field" }, "Code (4 Ziffern)", h("input", { id: "ns-pin", class: "input", inputmode: "numeric", maxlength: "4", placeholder: "0000" })),
+      h("button", { class: "btn btn-primary", type: "submit" }, "Hinzufügen"), err),
+    h("div", { class: "rows team" },
+      h("div", { class: "row head" }, h("span", {}, "Name"), h("span", {}, "Code"), h("span", {}, "Chef"), h("span", {}, "")),
+      S.staff.filter(s => !s.removed).map(s => h("div", { class: "row" },
+        h("input", { id: "sn-" + s.id, class: "input", value: s.name, "aria-label": "Name", onchange: e => { const v = e.target.value.trim(); if (!v){ e.target.value = s.name; return; } s.name = v; save(); render(); } }),
+        (!boss && s.boss && s.id !== me)
+          ? h("input", { class: "input", value: "••••", disabled: true, "aria-label": `Code ${s.name} (nur für Chefs sichtbar)` })
+          : h("input", { id: "sp-" + s.id, class: "input", inputmode: "numeric", maxlength: "4", value: s.pin, "aria-label": `Code ${s.name}`, onchange: e => {
+          if (!/^\d{4}$/.test(e.target.value)){ e.target.value = s.pin; toast("Der Code muss aus genau 4 Ziffern bestehen."); return; }
+          s.pin = e.target.value; addLog(null, `Code geändert für ${s.name}`); save(); toast("Code gespeichert"); } }),
+        h("label", { class: "check" }, h("input", { type: "checkbox", checked: !!s.boss, disabled: !boss || (s.boss && bossCount === 1), "aria-label": `${s.name} ist Chef`, onchange: e => {
+          s.boss = e.target.checked; addLog(null, s.boss ? `${s.name} ist jetzt Chef` : `${s.name} ist kein Chef mehr`); save(); render();
+          toast(s.boss ? `${s.name} sieht jetzt die Statistik` : `${s.name} sieht die Statistik nicht mehr`); } }), h("span", { class: "small" }, "Chef")),
+        s.id === me ? h("span", { class: "muted small" }, "angemeldet")
+          : (s.boss && !boss) ? h("span", { class: "muted small" }, "nur Chef")
+          : h("button", { class: "btn btn-ghost btn-sm danger", onclick: () => dialog("Mitarbeiter entfernen?",
+              h("p", { style: "margin:0" }, `${s.name} kann sich danach nicht mehr anmelden. Alte Einträge behalten den Namen.`),
+              close => [h("button", { class: "btn", onclick: close }, "Abbrechen"),
+                        h("button", { class: "btn btn-primary", onclick: () => { s.removed = true; s.pin = null; addLog(null, `Mitarbeiter entfernt: ${s.name}`); save(); close(); render(); } }, "Entfernen")]) }, "Entfernen"))
+      )),
+    boss ? backupCard() : null
+  ];
+}
+
+/* Statistik (nur Chefs) */
+const DAY_START_H = 6; // neuer Tag beginnt um 6 Uhr morgens
+function bdayStart(ts){ const d = new Date(ts - DAY_START_H * 36e5); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+const dFmt = (t, o) => new Date(t).toLocaleDateString("de-DE", o);
+function statRange(){
+  const a = new Date(statAnchor);
+  let s, e;
+  if (statMode === "day"){ s = new Date(a); e = new Date(a); e.setDate(e.getDate() + 1); }
+  else if (statMode === "week"){ s = new Date(a); s.setDate(s.getDate() - ((s.getDay() + 6) % 7)); e = new Date(s); e.setDate(e.getDate() + 7); }
+  else { s = new Date(a.getFullYear(), a.getMonth(), 1); e = new Date(a.getFullYear(), a.getMonth() + 1, 1); }
+  return [s.getTime(), e.getTime()];
+}
+function statShift(dir){
+  const a = new Date(statAnchor);
+  if (statMode === "day") a.setDate(a.getDate() + dir);
+  else if (statMode === "week") a.setDate(a.getDate() + 7 * dir);
+  else { a.setDate(1); a.setMonth(a.getMonth() + dir); }
+  statAnchor = a.getTime(); render();
+}
+function statLabel(s, e){
+  if (statMode === "day") return dFmt(s, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+  if (statMode === "month") return dFmt(s, { month: "long", year: "numeric" });
+  const last = new Date(e); last.setDate(last.getDate() - 1);
+  return `${dFmt(s, { day: "2-digit", month: "2-digit" })} – ${dFmt(last.getTime(), { day: "2-digit", month: "2-digit", year: "numeric" })}`;
+}
+function statsData(s, e){
+  const inR = ts => { const b = bdayStart(ts); return b >= s && b < e; };
+  const items = S.entries.filter(x => x.type === "item" && !x.deleted && inR(x.ts));
+  const pays = S.entries.filter(x => x.type === "payment" && !x.deleted && inR(x.ts) && payKind(x) !== "carry");
+  return { items, pays,
+    sold: items.reduce((t, x) => t + x.price, 0),
+    cashIn: pays.filter(x => payKind(x) !== "payout").reduce((t, x) => t + x.amount, 0),
+    cashOut: pays.filter(x => payKind(x) === "payout").reduce((t, x) => t + Math.abs(x.amount), 0) };
+}
+function statsView(){
+  if (!isBoss(me)){ view = { name: "favs" }; return favsView(); }
+  const today = bdayStart(Date.now());
+  if (statAnchor == null) statAnchor = today;
+  const [s, e] = statRange(), d = statsData(s, e);
+  const prods = Object.values(groupBy(d.items, x => x.name)).map(arr => ({ name: arr[0].name, n: arr.length, sum: arr.reduce((t, x) => t + x.price, 0) }))
+    .sort((a, b) => b.sum - a.sum || b.n - a.n);
+  const maxSum = (prods[0] && prods[0].sum) || 1;
+  let dayList = null;
+  if (statMode !== "day"){
+    const rows = [];
+    for (const t = new Date(s); t.getTime() < e; t.setDate(t.getDate() + 1)){
+      const ds = t.getTime(), n = new Date(t); n.setDate(n.getDate() + 1);
+      const dd = statsData(ds, n.getTime());
+      if (dd.items.length || dd.pays.length) rows.push({ ds, sold: dd.sold, cash: dd.cashIn - dd.cashOut });
+    }
+    dayList = h("section", {}, h("h2", { class: "sec" }, "Nach Tagen", h("span", { class: "sec-hint" }, "Tag antippen für Details")),
+      rows.length ? h("div", { class: "stab" },
+        h("div", { class: "stab-r head" }, h("span", {}, "Tag"), h("span", {}, "Verkauft"), h("span", {}, "Eingenommen")),
+        rows.map(r => h("button", { class: "stab-r", onclick: () => { statMode = "day"; statAnchor = r.ds; window.scrollTo(0, 0); render(); } },
+          h("span", {}, dFmt(r.ds, { weekday: "short", day: "2-digit", month: "2-digit" })), h("span", { class: "num" }, fmt(r.sold)), h("span", { class: "num" }, fmt(r.cash)))))
+      : h("p", { class: "empty" }, "Keine Buchungen in diesem Zeitraum."));
+  }
+  return [
+    h("h1", { class: "page-h" }, "Statistik"),
+    h("p", { class: "muted", style: "margin:0;max-width:65ch" }, "Nur für Chefs sichtbar. Ein Tag zählt von 6 Uhr morgens bis 6 Uhr am nächsten Morgen. „Verkauft“ ist der Wert aller notierten Artikel, auch wenn sie noch angeschrieben sind. „Eingenommen“ ist das Geld, das tatsächlich kassiert wurde (Zahlungen und Einzahlungen)."),
+    h("div", { class: "stat-nav" },
+      h("div", { class: "seg", role: "group", "aria-label": "Zeitraum" }, [["day", "Tag"], ["week", "Woche"], ["month", "Monat"]].map(([k, l]) =>
+        h("button", { class: statMode === k ? "on" : "", onclick: () => { statMode = k; render(); } }, l))),
+      h("div", { class: "stat-step" },
+        h("button", { class: "ctl", "aria-label": "Vorheriger Zeitraum", onclick: () => statShift(-1) }, "‹"),
+        h("span", { class: "stat-label" }, statLabel(s, e)),
+        h("button", { class: "ctl", "aria-label": "Nächster Zeitraum", onclick: () => statShift(1) }, "›"),
+        today >= s && today < e ? null : h("button", { class: "btn btn-ghost btn-sm", onclick: () => { statAnchor = today; render(); } }, "Heute"))),
+    h("div", { class: "stats" },
+      stat("Verkauft", fmt(d.sold)),
+      stat(d.cashOut ? "Eingenommen (abzgl. Auszahlung)" : "Eingenommen", fmt(d.cashIn - d.cashOut)),
+      stat("Verkaufte Artikel", String(d.items.length)),
+      d.cashOut ? stat("Guthaben ausgezahlt", fmt(d.cashOut)) : null),
+    h("section", {}, h("h2", { class: "sec" }, "Verkaufte Artikel"),
+      prods.length ? h("div", { class: "stab" },
+        h("div", { class: "stab-r head" }, h("span", {}, "Artikel"), h("span", {}, "Menge"), h("span", {}, "Umsatz")),
+        prods.map(p => h("div", { class: "stab-r" },
+          h("span", { class: "stab-name" }, p.name, h("span", { class: "bar" }, h("span", { style: `width:${Math.max(3, Math.round(p.sum / maxSum * 100))}%` }))),
+          h("span", { class: "num" }, p.n + " ×"), h("span", { class: "num" }, fmt(p.sum)))),
+        h("div", { class: "stab-r total" }, h("span", {}, "Summe"), h("span", { class: "num" }, d.items.length + " ×"), h("span", { class: "num" }, fmt(d.sold))))
+      : h("p", { class: "empty" }, "In diesem Zeitraum wurde nichts notiert.")),
+    dayList
+  ];
+}
+
+/* Notizen & Nachbestellen (für alle) */
+function memoView(){
+  return [
+    h("h1", { class: "page-h" }, "Notizen"),
+    h("p", { class: "muted", style: "margin:0;max-width:65ch" }, "Für alle sichtbar. Abhaken, wenn etwas bestellt oder erledigt ist. Erledigtes bleibt unten nachlesbar."),
+    h("div", { class: "memo-layout" },
+      memoSection("order", "Nachbestellen", "Was ist leer? z. B. Pils-Fass"),
+      memoSection("note", "Allgemeine Notizen", "z. B. Kühlschrank 2 tropft"))
+  ];
+}
+function memoSection(kind, title, ph){
+  const list = S.memo.filter(m => m.kind === kind && !m.deleted);
+  const open = list.filter(m => !m.done).sort((a, b) => b.ts - a.ts);
+  const done = list.filter(m => m.done).sort((a, b) => b.done.ts - a.done.ts).slice(0, 30);
+  const inpId = "memo-" + kind;
+  const add = () => {
+    const el = document.getElementById(inpId), v = el.value.trim(); if (!v) return;
+    S.memo.push({ id: uid(), kind, text: v, ts: Date.now(), by: me, done: null, deleted: null });
+    addLog(null, `${kind === "order" ? "Nachbestellen" : "Notiz"}: ${v}`); el.value = ""; save(); render();
+  };
+  return h("section", { class: "panel" },
+    h("h2", { class: "sec" }, title, open.length ? h("span", { class: "sec-hint" }, `${open.length} offen`) : null),
+    h("form", { class: "memo-add", onsubmit: e => { e.preventDefault(); add(); } },
+      h("label", { class: "sr", for: inpId }, title + ": neuer Eintrag"),
+      h("input", { id: inpId, class: "input", placeholder: ph, autocomplete: "off", list: kind === "order" ? "memo-arts" : null }),
+      h("button", { class: "btn btn-primary", type: "submit" }, "Eintragen")),
+    kind === "order" ? h("datalist", { id: "memo-arts" }, S.articles.filter(a => !a.archived).map(a => h("option", { value: a.name }))) : null,
+    open.length ? h("ul", { class: "memo-list" }, open.map(memoItem)) : h("p", { class: "empty" }, kind === "order" ? "Nichts nachzubestellen." : "Keine offenen Notizen."),
+    done.length ? h("details", { class: "detail" }, h("summary", {}, `Erledigt (${done.length})`), h("ul", { class: "memo-list" }, done.map(memoItem))) : null);
+}
+function memoItem(m){
+  const verb = m.kind === "order" ? "bestellt" : "erledigt";
+  return h("li", { class: "memo" + (m.done ? " done" : "") },
+    h("label", { class: "memo-check" }, h("input", { type: "checkbox", checked: !!m.done, "aria-label": m.done ? `${m.text} wieder öffnen` : `${m.text} als ${verb} abhaken`, onchange: () => toggleMemo(m) })),
+    h("div", { class: "memo-body" }, h("span", { class: "memo-text" }, m.text),
+      h("span", { class: "note-meta" }, `${staffName(m.by)}, ${fmtDate(m.ts)}`, m.done ? ` · ${verb} von ${staffName(m.done.by)}, ${fmtDate(m.done.ts)}` : "")),
+    h("button", { class: "ctl", "aria-label": `${m.text} löschen`, onclick: () => deleteMemo(m) }, "×"));
+}
+function toggleMemo(m){
+  if (m.done){ m.done = null; addLog(null, `Wieder offen: ${m.text}`); }
+  else { m.done = { ts: Date.now(), by: me }; addLog(null, `${m.kind === "order" ? "Bestellt" : "Erledigt"}: ${m.text}`); }
+  save(); render();
+}
+function deleteMemo(m){
+  m.deleted = { ts: Date.now(), by: me }; addLog(null, `Notiz gelöscht: ${m.text}`); save(); render();
+  toast("Eintrag gelöscht", () => { m.deleted = null; addLog(null, `Wiederhergestellt: ${m.text}`); save(); render(); });
+}
+
+/* Datensicherung (nur Chefs) */
+function backupCard(){
+  const last = S.lastBackup;
+  return h("section", { class: "card", style: "display:grid;gap:10px" },
+    h("h2", { class: "sec", style: "margin:0" }, "Datensicherung", h("span", { class: "sec-hint" }, "nur für Chefs")),
+    h("p", { class: "muted", style: "margin:0;max-width:65ch" }, "Alle Daten liegen nur auf diesem Gerät. Lade regelmäßig (z. B. einmal pro Woche) eine Sicherung herunter und schick sie dir per E-Mail oder leg sie in deine Cloud. Geht das Tablet kaputt, spielst du die Datei auf dem neuen Gerät wieder ein."),
+    h("p", { style: "margin:0;font-weight:600" }, last ? `Letzte Sicherung: ${fmtDate(last)}` : "Noch keine Sicherung gemacht."),
+    h("div", { class: "toolbar" },
+      h("button", { class: "btn btn-primary", onclick: exportBackup }, "Sicherung herunterladen"),
+      h("label", { class: "btn" }, "Sicherung einspielen …", h("input", { type: "file", accept: ".json,application/json", class: "sr", onchange: e => { const f = e.target.files[0]; e.target.value = ""; if (f) importBackup(f); } })),
+      h("button", { class: "btn btn-ghost danger", onclick: resetDialog }, "Alles auf Anfang zurücksetzen")));
+}
+function exportBackup(){
+  S.lastBackup = Date.now();
+  addLog(null, "Datensicherung heruntergeladen"); save();
+  const blob = new Blob([JSON.stringify(S)], { type: "application/json" });
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  const a = h("a", { href: URL.createObjectURL(blob), download: `sportheim-sicherung-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  render(); toast("Sicherung wird heruntergeladen");
+}
+function importBackup(file){
+  const r = new FileReader();
+  r.onload = () => {
+    let d = null; try { d = JSON.parse(r.result); } catch (e) {}
+    if (!d || !Array.isArray(d.guests) || !Array.isArray(d.entries) || !Array.isArray(d.staff)){ toast("Das ist keine gültige Sicherungsdatei."); return; }
+    dialog("Sicherung einspielen?", h("p", { style: "margin:0" }, `Alle jetzigen Daten auf diesem Gerät werden durch die Sicherung ersetzt (${d.guests.length} Gäste). Das lässt sich nicht rückgängig machen. Tipp: Vorher selbst eine Sicherung herunterladen.`),
+      close => [h("button", { class: "btn", onclick: close }, "Abbrechen"),
+        h("button", { class: "btn btn-primary", onclick: () => {
+          const by = me; S = d; migrate(); addLog(null, "Sicherung eingespielt", { by }); save(); close();
+          if (!S.staff.some(s => s.id === by && !s.removed)) logout(); else render();
+          toast("Sicherung eingespielt"); } }, "Einspielen")]);
+  };
+  r.readAsText(file);
+}
+
+/* Automatisch abmelden zum Tagesende (6 Uhr morgens) */
+let loginDay = null;
+function checkDayEnd(){
+  if (me && loginDay !== null && bdayStart(Date.now()) !== loginDay){ closeDialog(); logout(); toast("Neuer Tag – bitte neu anmelden."); }
+}
+setInterval(checkDayEnd, 30e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDayEnd(); });
+
+/* Verlauf gesamt */
+function logView(){
+  const list = S.log.filter(l => !logFilter || l.by === logFilter).sort((a, b) => b.ts - a.ts).slice(0, 300);
+  return [
+    h("h1", { class: "page-h" }, "Verlauf"),
+    h("div", { class: "toolbar" },
+      h("label", { class: "field", for: "lf" }, "Mitarbeiter",
+        h("select", { id: "lf", class: "input", onchange: e => { logFilter = e.target.value; render(); } },
+          h("option", { value: "" }, "Alle"), S.staff.filter(s => !s.removed).map(s => { const o = h("option", { value: s.id }, s.name); if (s.id === logFilter) o.selected = true; return o; })))),
+    list.length ? h("ul", { class: "log-list" }, list.map(l => h("li", {}, h("span", { class: "when" }, fmtDate(l.ts)),
+      h("span", {}, h("span", { class: "by" }, staffName(l.by)), l.gname ? [" bei ", guestById(l.guestId)
+        ? h("button", { class: "linkbtn", onclick: () => openGuest(l.guestId) }, l.gname) : l.gname] : null, ": ", l.text))))
+      : h("p", { class: "empty" }, "Keine Einträge.")
+  ];
+}
+
+/* Dialoge */
+function closeDialog(){ document.getElementById("modal").replaceChildren(); }
+function dialog(title, body, actions){
+  const root = document.getElementById("modal");
+  const box = h("div", { class: "overlay", onclick: e => { if (e.target === e.currentTarget) closeDialog(); } },
+    h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-label": title },
+      h("h2", { class: "dlg-h" }, title), body, h("div", { class: "dlg-actions" }, actions(closeDialog))));
+  root.replaceChildren(box);
+  const f = box.querySelector("input") || box.querySelector(".btn-primary");
+  if (f) f.focus();
+}
+function guestForm(g){
+  return [
+    h("label", { class: "field" }, "Vorname", h("input", { id: "dg-first", class: "input", value: g ? g.first : "", autocomplete: "off" })),
+    h("label", { class: "field" }, "Nachname", h("input", { id: "dg-last", class: "input", value: g ? g.last : "", autocomplete: "off" })),
+    h("label", { class: "field" }, "Mannschaft (optional)", h("input", { id: "dg-group", class: "input", list: "team-list", value: g ? (g.group || "") : (teamFilter && teamFilter !== NO_TEAM ? teamFilter : ""), placeholder: "z. B. 1. Herren", autocomplete: "off" })),
+    h("datalist", { id: "team-list" }, teams().map(t => h("option", { value: t })))
+  ];
+}
+function readGuestForm(err, selfId){
+  const first = document.getElementById("dg-first").value.trim(), last = document.getElementById("dg-last").value.trim();
+  if (!first && !last){ err.textContent = "Bitte mindestens einen Namen eingeben."; return null; }
+  const dup = S.guests.find(x => x.id !== selfId && x.first.toLowerCase() === first.toLowerCase() && x.last.toLowerCase() === last.toLowerCase());
+  if (dup){ err.textContent = `${fullName(dup)} gibt es schon. Bitte einen Zusatz ergänzen, z. B. „sen.“ oder die Mannschaft.`; return null; }
+  return { first, last, group: document.getElementById("dg-group").value.trim() };
+}
+function newGuestDialog(){
+  const err = h("p", { class: "dlg-err", role: "alert" });
+  const prefill = q.trim().split(/\s+/);
+  dialog("Neuer Gast", h("form", { style: "display:grid;gap:12px", onsubmit: e => { e.preventDefault(); submit(); } },
+      guestForm(q ? { first: prefill[0] || "", last: prefill.slice(1).join(" ") } : null),
+      h("label", { class: "check" }, h("input", { id: "dg-fav", type: "checkbox" }), "Als Favorit anpinnen"),
+      err, h("button", { type: "submit", class: "sr" }, "Speichern")),
+    close => [h("button", { class: "btn", onclick: close }, "Abbrechen"), h("button", { class: "btn btn-primary", onclick: submit }, "Zettel anlegen")]);
+  function submit(){
+    const v = readGuestForm(err); if (!v) return;
+    const g = { id: uid(), ...v, fav: document.getElementById("dg-fav").checked, createdBy: me, createdAt: Date.now() };
+    S.guests.push(g); addLog(g.id, g.group ? `Zettel angelegt (${g.group})` : "Zettel angelegt"); q = ""; save(); closeDialog(); openGuest(g.id);
+  }
+}
+function editGuestDialog(g){
+  const err = h("p", { class: "dlg-err", role: "alert" });
+  dialog("Gast bearbeiten", h("form", { style: "display:grid;gap:12px", onsubmit: e => { e.preventDefault(); submit(); } }, guestForm(g), err, h("button", { type: "submit", class: "sr" }, "Speichern")),
+    close => [h("button", { class: "btn", onclick: close }, "Abbrechen"), h("button", { class: "btn btn-primary", onclick: submit }, "Speichern")]);
+  function submit(){
+    const v = readGuestForm(err, g.id); if (!v) return;
+    const old = fullName(g), oldGroup = g.group || ""; g.first = v.first; g.last = v.last; g.group = v.group;
+    if (old !== fullName(g)) addLog(g.id, `Name geändert: ${old} → ${fullName(g)}`);
+    if (oldGroup !== g.group) addLog(g.id, `Mannschaft: ${oldGroup || "keine"} → ${g.group || "keine"}`);
+    save(); closeDialog(); render();
+  }
+}
+function deleteGuestDialog(g){
+  const b = balance(g.id);
+  if (b !== 0){
+    dialog("Löschen nicht möglich", h("p", { style: "margin:0" }, `Auf dem Zettel von ${fullName(g)} ist noch ${b > 0 ? fmt(b) + " offen" : "ein Guthaben"}. Erst abrechnen, dann löschen.`),
+      close => [h("button", { class: "btn btn-primary", onclick: close }, "Verstanden")]);
+    return;
+  }
+  dialog("Gast löschen?", h("p", { style: "margin:0" }, `${fullName(g)} verschwindet aus der Liste. Im Verlauf bleiben die Einträge mit Namen erhalten.`),
+    close => [h("button", { class: "btn", onclick: close }, "Abbrechen"),
+      h("button", { class: "btn btn-primary", onclick: () => { addLog(g.id, "Gast gelöscht"); S.guests = S.guests.filter(x => x.id !== g.id); save(); close(); go(view.from || "favs"); } }, "Löschen")]);
+}
+function payDialog(g){
+  const bal = balance(g.id);
+  const hasItems = openEntries(g.id).some(e => e.type === "item");
+  const err = h("p", { class: "dlg-err", role: "alert" });
+  const changeOut = h("p", { class: "muted", style: "margin:0;min-height:1.4em" });
+  const amountHint = h("p", { class: "muted small", style: "margin:0;min-height:1.3em" });
+  const parts = [
+    h("div", {}, h("div", { class: "muted small" }, bal > 0 ? "Offen auf dem Zettel" : bal < 0 ? "Aktuelles Guthaben" : "Zettel ist ausgeglichen"),
+      h("div", { class: "pay-big" + (bal < 0 ? " credit" : bal === 0 ? " zero" : "") }, fmt(Math.abs(bal))))
+  ];
+  if (bal > 0) parts.push(
+    h("label", { class: "field" }, "Gegeben (optional, für Rückgeld)",
+      h("input", { id: "dp-given", class: "input", inputmode: "decimal", placeholder: "z. B. 50", oninput: e => {
+        const v = parseEuro(e.target.value);
+        changeOut.textContent = v == null ? "" : v >= bal ? `Rückgeld: ${fmt(v - bal)}` : `Fehlen noch ${fmt(bal - v)}`; } })),
+    changeOut,
+    h("button", { class: "btn btn-primary", onclick: () => { pay(g.id, bal); closeDialog(); toast(`Zettel von ${fullName(g)} bezahlt: ${fmt(bal)}`); } }, `Kompletten Zettel bezahlen (${fmt(bal)})`),
+    h("hr", { class: "divider" }));
+  parts.push(
+    h("label", { class: "field" }, bal > 0 ? "Anderen Betrag buchen (Teilzahlung oder mit Guthaben)" : "Betrag einzahlen (wird Guthaben)",
+      h("input", { id: "dp-part", class: "input", inputmode: "decimal", placeholder: "Betrag, z. B. 20", oninput: e => {
+        const v = parseEuro(e.target.value);
+        amountHint.textContent = !v ? "" : bal > 0 ? (v < bal ? `Teilzahlung, danach noch offen ${fmt(bal - v)}` : v === bal ? "Zettel ist damit bezahlt" : `Zettel bezahlt, ${fmt(v - bal)} werden Guthaben`) : `Guthaben danach: ${fmt(v - bal)}`; } })),
+    amountHint, err,
+    h("button", { class: bal > 0 ? "btn" : "btn btn-primary", onclick: () => {
+      const v = parseEuro(document.getElementById("dp-part").value);
+      if (!v){ err.textContent = "Bitte einen Betrag eingeben, z. B. 20 oder 7,50."; return; }
+      pay(g.id, v); closeDialog();
+      toast(bal > 0 ? (v < bal ? `Teilzahlung ${fmt(v)} gebucht, noch offen ${fmt(bal - v)}` : v === bal ? `Zettel von ${fullName(g)} bezahlt` : `Zettel bezahlt, Guthaben ${fmt(v - bal)}`) : `${fmt(v)} eingezahlt, Guthaben ${fmt(v - bal)}`);
+    } }, bal > 0 ? "Betrag buchen" : "Einzahlung buchen"));
+  if (bal <= 0 && hasItems) parts.push(h("hr", { class: "divider" }),
+    h("p", { class: "muted small", style: "margin:0" }, "Die bisherigen Getränke wurden vom Guthaben bezahlt. Abschließen räumt den Zettel auf, das Restguthaben bleibt stehen."),
+    h("button", { class: "btn", onclick: () => { closeWithCredit(g.id); closeDialog(); toast("Zettel abgeschlossen, Guthaben übertragen"); } }, `Zettel abschließen (Guthaben ${fmt(-bal)} bleibt)`));
+  if (bal < 0) parts.push(h("button", { class: "btn btn-ghost danger", onclick: () => { payout(g.id); closeDialog(); toast(`Guthaben ${fmt(-bal)} ausgezahlt`); } }, `Guthaben bar auszahlen (${fmt(-bal)})`));
+  dialog(bal > 0 ? `${fullName(g)} bezahlt` : `Einzahlung für ${fullName(g)}`, h("div", { style: "display:grid;gap:12px" }, parts),
+    close => [h("button", { class: "btn btn-ghost", onclick: close }, "Abbrechen")]);
+  setTimeout(() => { const el = document.getElementById(bal > 0 ? "dp-given" : "dp-part"); if (el) el.focus(); }, 0);
+}
+function resetDialog(){
+  dialog("Beispieldaten zurücksetzen?", h("p", { style: "margin:0" }, "Alle Änderungen in diesem Browser gehen verloren. Artikel, Team und Notizen kommen zurück auf die Beispiele, die Gästeliste auf den Kader der 1. Herren ohne Buchungen."),
+    close => [h("button", { class: "btn", onclick: close }, "Abbrechen"),
+      h("button", { class: "btn btn-primary", onclick: () => { seed(); close(); view = { name: "favs" }; render(); } }, "Zurücksetzen")]);
+}
+
+let toastTimer;
+function toast(msg, undo){
+  const t = document.getElementById("toast");
+  clearTimeout(toastTimer);
+  t.replaceChildren(h("div", { class: "toast-in" }, h("span", {}, msg),
+    undo ? h("button", { class: "linkbtn light", onclick: () => { t.replaceChildren(); undo(); } }, "Rückgängig") : null));
+  toastTimer = setTimeout(() => t.replaceChildren(), 5000);
+}
+
+load();
+// Browser bitten, die Daten dauerhaft zu behalten (nicht automatisch aufräumen)
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+render();
+// Offline-Speicher: App liegt nach dem ersten Öffnen auf dem Gerät und startet auch ohne Internet
+if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
