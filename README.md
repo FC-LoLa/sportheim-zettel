@@ -30,11 +30,13 @@ Digitale Schuldscheine („Zettel“) für das Sportheim: pro Gast ein Zettel, G
 ## Änderungen einspielen
 1. Änderung in `index.html` (o. ä.) machen.
 2. In `sw.js` die `VERSION` hochzählen (z. B. `zettel-v3` → `zettel-v4`), bei neuen Dateien die Liste `FILES` ergänzen.
-3. Committen und auf `main` pushen – GitHub Pages veröffentlicht nach ca. 1–2 Minuten.
-4. **Niemals** personenbezogene Daten (Namen, Codes, Beträge) in dieses öffentliche Repository schreiben. Gäste und Team werden in der App gepflegt.
+3. Preise ändern Mitarbeiter in der App (Reiter „Artikel“); die Liste `PRICE_LIST` in `index.html` gilt nur für neue Installationen und die einmalige Umstellung.
+4. Committen und auf `main` pushen – GitHub Pages veröffentlicht nach ca. 1–2 Minuten.
+5. **Niemals** personenbezogene Daten (Namen, Codes, Beträge) in dieses öffentliche Repository schreiben. Gäste und Team werden in der App gepflegt.
 
 Die Web-Adresse darf sich nicht ändern (Repository nicht umbenennen, nicht verschieben): Die Daten auf dem Tablet hängen an der Adresse.
 
 ## Versionen
+- **v9 (09.12.2026)** – echte Preisliste des Sportheims (51 Artikel in 9 Kategorien) statt Beispiel-Artikeln; vorhandene Geräte übernehmen sie automatisch, alte Artikel werden archiviert, bereits notierte Getränke behalten ihren Preis.
 - **v8.1 (28.11.2026)** – Sicherung zusätzlich als Text kopieren/einfügen.
 - **v8 (28.11.2026)** – erste Veröffentlichung auf GitHub Pages: Statistik, Notizen, Chef-Rolle, Guthaben, Vereinslogo, Datensicherung, Abmelden um 6 Uhr, Offline-Betrieb, lokale Schriften.

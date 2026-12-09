@@ -364,6 +364,12 @@ function migrate(){
     if (c) c.boss = true;
   }
   S.dataVer ||= 4; // Gästelisten kommen seit v8 nur noch über die Sicherungsdatei, nicht mehr aus dem Code
+  if (S.dataVer < 5){ // Preisliste Sportheim (Dez. 2026): bisherige Artikel archivieren, neue Liste anlegen
+    S.articles.forEach(a => { if (!a.archived) a.archived = true; });
+    addPriceList();
+    addLog(null, `Preisliste übernommen (${PRICE_LIST.length} Artikel), bisherige Artikel aus der Auswahl genommen`, { by: (S.staff.find(s => s.boss && !s.removed) || {}).id });
+    S.dataVer = 5;
+  }
   save();
 }
 const isBoss = id => !!(S.staff.find(s => s.id === id) || {}).boss;
@@ -470,23 +476,42 @@ function toggleFav(g){
   save(); render();
 }
 
+/* ---------- Preisliste Sportheim (Stand Dez. 2026) ---------- */
+// [Name, Preis in Cent, Kategorie]. Bereits notierte Getränke behalten ihren alten Preis.
+const PRICE_LIST = [
+  ["Holsten 0,33 l", 180, "Bier"], ["Astra 0,33 l", 180, "Bier"], ["Ditmarscher 0,33 l", 180, "Bier"],
+  ["Flensburger 0,33 l", 180, "Bier"], ["Radler 0,33 l", 180, "Bier"],
+  ["Erdinger 0,5 l", 250, "Bier"], ["Maisels 0,5 l", 250, "Bier"],
+  ["Kasten Holsten", 2900, "Bier"], ["Kasten Astra", 2900, "Bier"],
+  ["Cola Korn 0,2 l", 250, "Longdrinks"],
+  ["Cola Rum 0,2 l", 300, "Longdrinks"], ["Cola Whiskey 0,2 l", 300, "Longdrinks"], ["Longdrink sonstige 0,2 l", 300, "Longdrinks"],
+  ["Cola Rum 0,3 l", 350, "Longdrinks"], ["Cola Whiskey 0,3 l", 350, "Longdrinks"], ["Longdrink sonstige 0,3 l", 350, "Longdrinks"],
+  ["Sekt 0,1 l", 150, "Sekt"], ["Sekt Flasche 0,75 l", 900, "Sekt"],
+  ["Oldesloer 2 cl", 100, "Kurze & Flaschen"], ["Jägermeister 2 cl", 150, "Kurze & Flaschen"], ["Ouzo 2 cl", 150, "Kurze & Flaschen"],
+  ["Kurzer sonstige 2 cl", 150, "Kurze & Flaschen"],
+  ["Oldesloer Flasche 0,7 l", 2200, "Kurze & Flaschen"], ["Jägermeister Flasche 0,7 l", 3000, "Kurze & Flaschen"],
+  ["Ouzo Flasche 0,7 l", 3000, "Kurze & Flaschen"], ["Flasche sonstige 0,7 l", 3000, "Kurze & Flaschen"],
+  ["Stiefel Korn", 2300, "Stiefel & Gedecke"], ["Stiefel Havanna", 3000, "Stiefel & Gedecke"], ["Stiefel sonstige", 3000, "Stiefel & Gedecke"],
+  ["Gedeck Korn (1 Fl. Korn + 2 Fl. Cola)", 3000, "Stiefel & Gedecke"], ["Gedeck Havanna (1 Fl. Havanna + 2 Fl. Cola)", 3500, "Stiefel & Gedecke"],
+  ["Gedeck sonstige (1 Fl. + 2 Fl. Cola)", 3500, "Stiefel & Gedecke"],
+  ["Kaffee (Becher)", 150, "Heißgetränke"], ["Tee (Becher)", 150, "Heißgetränke"], ["Kakao mit Sahne (Becher)", 180, "Heißgetränke"],
+  ["Softgetränk 0,2 l", 150, "Alkoholfrei"], ["Softgetränk 0,4 l", 250, "Alkoholfrei"],
+  ["Softgetränk Flasche 0,4 l", 200, "Alkoholfrei"], ["Softgetränk Flasche 1,0 l", 400, "Alkoholfrei"], ["Selter Flasche 0,7 l", 350, "Alkoholfrei"],
+  ["Capri Sonne", 70, "Alkoholfrei"], ["Eistee 0,5 l", 150, "Alkoholfrei"], ["ISO 0,5 l", 150, "Alkoholfrei"], ["Apfelschorle 0,5 l", 150, "Alkoholfrei"],
+  ["Naschtüte", 100, "Naschi's"], ["Mars", 100, "Naschi's"], ["Snickers", 100, "Naschi's"], ["Twix", 100, "Naschi's"],
+  ["Pommes", 250, "Speisen"], ["Currywurst Pommes", 500, "Speisen"], ["Bockwurst", 250, "Speisen"]
+];
+function addPriceList(){
+  PRICE_LIST.forEach(([name, price, cat]) => S.articles.push({ id: uid(), name, price, cat, quick: false, archived: false }));
+}
+
 /* ---------- Beispieldaten ---------- */
 function seed(){
   const now = Date.now(), H = 36e5, D = 24 * H;
   S = { staff: [ { id: "s1", name: "Chef", pin: "1234", boss: true }, { id: "s2", name: "Lisa", pin: "1111" }, { id: "s3", name: "Tom", pin: "2222" } ],
         articles: [], guests: [], entries: [], log: [], settlements: [], memo: [] };
-  const A = (name, price, cat, quick) => { const a = { id: uid(), name, price, cat, quick: !!quick, archived: false }; S.articles.push(a); return a.id; };
-  const kaffee = A("Kaffee", 200, "Heißgetränke", true);
-  A("Tee", 180, "Heißgetränke");
-  const pils = A("Pils 0,5 l", 350, "Bier", true);
-  const radler = A("Radler 0,5 l", 350, "Bier");
-  A("Weizen alkoholfrei 0,5 l", 380, "Bier");
-  const wasser = A("Wasser 0,5 l", 200, "Alkoholfrei", true);
-  const cola = A("Cola 0,33 l", 250, "Alkoholfrei");
-  const schorle = A("Apfelschorle 0,5 l", 280, "Alkoholfrei");
-  const wurst = A("Bratwurst im Brötchen", 350, "Essen");
-  const kuchen = A("Kuchen", 250, "Essen");
-  S.dataVer = 4; // keine Gäste im Code – echte Gästeliste per „Sicherung einspielen“
+  addPriceList();
+  S.dataVer = 5; // keine Gäste im Code – echte Gästeliste per „Sicherung einspielen“
   S.memo.push(
     { id: uid(), kind: "order", text: "Pils-Fass 50 l", ts: now - 5 * H, by: "s2", done: null, deleted: null },
     { id: uid(), kind: "order", text: "Apfelschorle 0,5 l (2 Kisten)", ts: now - 2 * D, by: "s3", done: { ts: now - D, by: "s1" }, deleted: null },
