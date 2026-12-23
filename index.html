@@ -1074,8 +1074,9 @@ function importBackup(file){
   r.readAsText(file);
 }
 function importBackupText(text){
-  let d = null; try { d = JSON.parse(text); } catch (e) {}
-  if (!d || !Array.isArray(d.guests) || !Array.isArray(d.entries) || !Array.isArray(d.staff)){ toast("Das ist keine gültige Sicherung."); return; }
+  let d = null;
+  try { d = parseBackupText(text); } catch (e) { toast(e.message || "Das ist keine gültige Sicherung."); return; }
+  if (!d || !Array.isArray(d.guests) || !Array.isArray(d.entries) || !Array.isArray(d.staff)){ toast("Das ist keine gültige Sicherung – es fehlen Gäste, Buchungen oder Team."); return; }
   dialog("Sicherung einspielen?", h("p", { style: "margin:0" }, `Alle jetzigen Daten auf diesem Gerät werden durch die Sicherung ersetzt (${d.guests.length} Gäste, ${d.staff.filter(s => !s.removed).length} Mitarbeiter). Das lässt sich nicht rückgängig machen. Tipp: Vorher selbst eine Sicherung machen.`),
     close => [h("button", { class: "btn", onclick: close }, "Abbrechen"),
       h("button", { class: "btn btn-primary", onclick: () => {
@@ -1083,12 +1084,41 @@ function importBackupText(text){
         if (!S.staff.some(s => s.id === by && !s.removed)) logout(); else render();
         toast("Sicherung eingespielt"); } }, "Einspielen")]);
 }
+/* Sicherungstext: Kopf + Base64 in kurzen Zeilen + Ende. Übersteht Zeilenumbrüche und Leerzeichen aus E-Mails. */
+const BK_HEAD = "SPORTHEIM-ZETTEL-SICHERUNG", BK_END = "ENDE-SICHERUNG";
+function backupToText(){
+  const bytes = new TextEncoder().encode(JSON.stringify(S));
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  return BK_HEAD + "\n" + btoa(bin).replace(/.{1,76}/g, "$&\n") + BK_END;
+}
+function parseBackupText(text){
+  text = String(text || "");
+  const i = text.indexOf(BK_HEAD);
+  if (i >= 0){ // neues Format
+    let body = text.slice(i + BK_HEAD.length);
+    const e = body.indexOf(BK_END);
+    if (e < 0) throw new Error("Der Text ist unvollständig – „ENDE-SICHERUNG“ fehlt. Bitte den ganzen Text kopieren.");
+    body = body.slice(0, e).replace(/[^A-Za-z0-9+/=]/g, "");
+    let bin;
+    try { bin = atob(body); } catch (x) { throw new Error("Der Sicherungstext wurde unterwegs verändert."); }
+    try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))); }
+    catch (x) { throw new Error("Der Sicherungstext wurde unterwegs verändert oder ist unvollständig."); }
+  }
+  // älteres Format (reiner Text) und Sicherungsdateien
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new Error("Im eingefügten Text ist keine Sicherung zu finden.");
+  const raw = text.slice(a, b + 1);
+  const tries = [raw, raw.replace(/[\r\n]+/g, ""), raw.replace(/[ \t\u00a0]*[\r\n]+[ \t\u00a0]*/g, "")];
+  for (const t of tries){ try { return JSON.parse(t); } catch (x) {} }
+  throw new Error(text.trim().endsWith("}") ? "Der Sicherungstext wurde unterwegs verändert." : "Der Text ist unvollständig – es wurde nicht alles kopiert.");
+}
 /* Sicherung als Text – falls Datei-Downloads gesperrt sind (z. B. in der Vorschau auf claude.ai) */
 function showBackupText(){
-  const txt = JSON.stringify(S);
+  const txt = backupToText();
   const ta = h("textarea", { class: "input", readonly: true, rows: "8", style: "width:100%;font:12px/1.3 monospace", value: txt });
   dialog("Sicherung als Text", h("div", { style: "display:grid;gap:10px" },
-      h("p", { style: "margin:0" }, "Text kopieren und z. B. in eine E-Mail an dich selbst einfügen. Auf dem anderen Gerät unter „Text einfügen …“ wieder einspielen."), ta),
+      h("p", { style: "margin:0" }, "Text kopieren und z. B. in eine E-Mail an dich selbst einfügen. Auf dem anderen Gerät unter „Text einfügen …“ wieder einspielen. Wichtig: den ganzen Text, von „SPORTHEIM-ZETTEL-SICHERUNG“ bis „ENDE-SICHERUNG“."), ta),
     close => [h("button", { class: "btn", onclick: close }, "Schließen"),
       h("button", { class: "btn btn-primary", onclick: async () => {
         ta.focus(); ta.select(); let ok = false;
