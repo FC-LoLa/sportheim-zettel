@@ -91,6 +91,14 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .brand{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:0;font-family:var(--font-display);font-size:1.6rem;text-transform:uppercase;letter-spacing:.02em;color:var(--accent)}
 .who{display:flex;align-items:center;gap:8px}
 .who-name{font-weight:600}
+.batt{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;font-weight:600;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.batt[hidden]{display:none}
+.batt-box{position:relative;width:26px;height:13px;border:1.5px solid currentColor;border-radius:4px;padding:1.5px;margin-right:2px}
+.batt-box::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;border-radius:0 1px 1px 0;background:currentColor}
+.batt-fill{display:block;height:100%;border-radius:1.5px;background:currentColor}
+.batt.charging{color:var(--accent)}
+.batt.low{color:var(--owe)}
+.login .batt{position:fixed;top:14px;right:18px}
 .tabs-nav{display:flex;gap:4px;padding:0 10px;overflow-x:auto}
 .navbtn{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font-weight:600;color:var(--muted);white-space:nowrap}
 .navbtn.active{color:var(--ink);border-bottom-color:var(--accent)}
@@ -234,6 +242,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .row.head{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg)}
 .team .row{grid-template-columns:2fr 1fr 5.5rem 7rem}
 @media (max-width:640px){
+  .top .batt{display:none}
   .row{grid-template-columns:1fr 1fr}
   .row .input:first-child{grid-column:1/-1}
   .row.head{display:none}
@@ -536,8 +545,31 @@ function go(name){ view = { name }; window.scrollTo(0, 0); render(); }
 function openGuest(id){ view = { name: "guest", guestId: id, tab: "zettel", from: view.name === "guest" ? view.from : (view.name === "guests" || view.name === "log" ? view.name : "favs") }; detailOpen = false; window.scrollTo(0, 0); render(); }
 function logout(){ me = null; loginSel = null; pinBuf = ""; render(); }
 
+/* Akkuanzeige: beim angehefteten Tablet ist die Statusleiste von Android nicht sichtbar.
+   Kann der Browser den Akkustand nicht liefern, bleibt die Anzeige ausgeblendet. */
+let battery = null;
+function battEl(){
+  const el = h("span", { class: "batt", role: "img" }, h("span", { class: "batt-box" }, h("span", { class: "batt-fill" })), h("span", { class: "batt-txt" }));
+  paintBatt(el); return el;
+}
+function paintBatt(el){
+  el.hidden = !battery; if (!battery) return;
+  const pct = Math.round(battery.level * 100), ch = battery.charging;
+  el.classList.toggle("charging", ch); el.classList.toggle("low", !ch && pct <= 20);
+  el.querySelector(".batt-fill").style.width = pct + "%";
+  el.querySelector(".batt-txt").textContent = (ch ? "⚡" : "") + pct + " %";
+  el.setAttribute("aria-label", `Akku ${pct} Prozent${ch ? ", lädt" : ""}`);
+}
+function initBattery(){
+  if (!navigator.getBattery) return;
+  navigator.getBattery().then(b => {
+    battery = b; const upd = () => document.querySelectorAll(".batt").forEach(paintBatt);
+    b.addEventListener("levelchange", upd); b.addEventListener("chargingchange", upd); upd();
+  }).catch(() => {});
+}
+
 function loginView(){
-  return h("main", { class: "login" },
+  return h("main", { class: "login" }, battEl(),
     h("div", { class: "login-card" },
       h("img", { class: "logo-lg", src: "logo.png", alt: "Vereinslogo 1. FC LoLa 1948 e. V.", width: "120", height: "120" }),
       h("h1", { class: "brand-lg" }, "Sportheim-Zettel"),
@@ -585,7 +617,7 @@ function shell(){
     h("header", { class: "top" },
       h("div", { class: "top-row" },
         h("button", { class: "brand", onclick: () => go("favs") }, h("img", { class: "logo-sm", src: "logo.png", alt: "", width: "34", height: "34" }), "Sportheim-Zettel"),
-        h("div", { class: "who" }, h("span", { class: "avatar sm" }, initials(staffName(me))), h("span", { class: "who-name" }, staffName(me)),
+        h("div", { class: "who" }, battEl(), h("span", { class: "avatar sm" }, initials(staffName(me))), h("span", { class: "who-name" }, staffName(me)),
           h("button", { class: "btn btn-ghost btn-sm", onclick: logout }, "Abmelden"))),
       h("nav", { class: "tabs-nav", "aria-label": "Bereiche" }, nav.map(([k, l, n]) =>
         h("button", { class: "navbtn" + (view.name === k || (view.name === "guest" && view.from === k) ? " active" : ""), onclick: () => go(k) }, l,
@@ -1297,6 +1329,7 @@ load();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 render();
 armBack();
+initBattery();
 // Offline-Speicher: App liegt nach dem ersten Öffnen auf dem Gerät und startet auch ohne Internet
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
