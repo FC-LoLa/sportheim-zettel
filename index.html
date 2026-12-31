@@ -98,7 +98,9 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .batt-fill{display:block;height:100%;border-radius:1.5px;background:currentColor}
 .batt.charging{color:var(--accent)}
 .batt.low{color:var(--owe)}
-.login .batt{position:fixed;top:14px;right:18px}
+.status{display:inline-flex;align-items:center;gap:14px;margin-right:8px}
+.clock{font-size:1.05rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.login .status{position:fixed;top:14px;right:18px;margin:0}
 .tabs-nav{display:flex;gap:4px;padding:0 10px;overflow-x:auto}
 .navbtn{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font-weight:600;color:var(--muted);white-space:nowrap}
 .navbtn.active{color:var(--ink);border-bottom-color:var(--accent)}
@@ -242,7 +244,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .row.head{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg)}
 .team .row{grid-template-columns:2fr 1fr 5.5rem 7rem}
 @media (max-width:640px){
-  .top .batt{display:none}
+  .top .status{display:none}
   .row{grid-template-columns:1fr 1fr}
   .row .input:first-child{grid-column:1/-1}
   .row.head{display:none}
@@ -560,6 +562,11 @@ function paintBatt(el){
   el.querySelector(".batt-txt").textContent = (ch ? "⚡" : "") + pct + " %";
   el.setAttribute("aria-label", `Akku ${pct} Prozent${ch ? ", lädt" : ""}`);
 }
+const clockText = () => new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+const statusEl = () => h("div", { class: "status" }, h("span", { class: "clock" }, clockText()), battEl());
+function tickClock(){ const t = clockText(); document.querySelectorAll(".clock").forEach(c => { if (c.textContent !== t) c.textContent = t; }); }
+setInterval(tickClock, 1000);
+document.addEventListener("visibilitychange", tickClock);
 function initBattery(){
   if (!navigator.getBattery) return;
   navigator.getBattery().then(b => {
@@ -569,7 +576,7 @@ function initBattery(){
 }
 
 function loginView(){
-  return h("main", { class: "login" }, battEl(),
+  return h("main", { class: "login" }, statusEl(),
     h("div", { class: "login-card" },
       h("img", { class: "logo-lg", src: "logo.png", alt: "Vereinslogo 1. FC LoLa 1948 e. V.", width: "120", height: "120" }),
       h("h1", { class: "brand-lg" }, "Sportheim-Zettel"),
@@ -617,7 +624,7 @@ function shell(){
     h("header", { class: "top" },
       h("div", { class: "top-row" },
         h("button", { class: "brand", onclick: () => go("favs") }, h("img", { class: "logo-sm", src: "logo.png", alt: "", width: "34", height: "34" }), "Sportheim-Zettel"),
-        h("div", { class: "who" }, battEl(), h("span", { class: "avatar sm" }, initials(staffName(me))), h("span", { class: "who-name" }, staffName(me)),
+        h("div", { class: "who" }, statusEl(), h("span", { class: "avatar sm" }, initials(staffName(me))), h("span", { class: "who-name" }, staffName(me)),
           h("button", { class: "btn btn-ghost btn-sm", onclick: logout }, "Abmelden"))),
       h("nav", { class: "tabs-nav", "aria-label": "Bereiche" }, nav.map(([k, l, n]) =>
         h("button", { class: "navbtn" + (view.name === k || (view.name === "guest" && view.from === k) ? " active" : ""), onclick: () => go(k) }, l,
