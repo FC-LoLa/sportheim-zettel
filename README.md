@@ -37,6 +37,7 @@ Digitale Schuldscheine („Zettel“) für das Sportheim: pro Gast ein Zettel, G
 Die Web-Adresse darf sich nicht ändern (Repository nicht umbenennen, nicht verschieben): Die Daten auf dem Tablet hängen an der Adresse.
 
 ## Versionen
+- **v9.2 (31.12.2026)** – Zurück-Taste des Tablets führt innerhalb der App zurück (Fenster schließen, Gast → Liste, Reiter → Favoriten) und schließt die App nicht mehr. Behebt das Hängenbleiben beim Startlogo, wenn die App angeheftet ist.
 - **v9.1 (23.12.2026)** – Sicherungstext in robustem Format (Kopf „SPORTHEIM-ZETTEL-SICHERUNG“, Base64, „ENDE-SICHERUNG“); Einspielen verträgt Zeilenumbrüche, Anrede/Signatur und Zitatzeichen aus E-Mails und nennt den Grund, wenn ein Text unvollständig ist. Ältere Sicherungen bleiben lesbar.
 - **v9 (09.12.2026)** – echte Preisliste des Sportheims (51 Artikel in 9 Kategorien) statt Beispiel-Artikeln; vorhandene Geräte übernehmen sie automatisch, alte Artikel werden archiviert, bereits notierte Getränke behalten ihren Preis.
 - **v8.1 (28.11.2026)** – Sicherung zusätzlich als Text kopieren/einfügen.

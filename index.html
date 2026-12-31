@@ -1274,10 +1274,29 @@ function toast(msg, undo){
   toastTimer = setTimeout(() => t.replaceChildren(), 5000);
 }
 
+/* Zurück-Taste des Tablets: führt innerhalb der App zurück und schließt sie nie.
+   Eine angeheftete App darf sich nicht schließen und bliebe sonst beim Startlogo hängen.
+   Dafür liegen immer BACK_STEPS Einträge im Browser-Verlauf bereit. Chrome zählt nur Einträge,
+   die nach einer Berührung entstanden sind, deshalb wird bei jedem Tippen aufgefüllt. */
+const BACK_STEPS = 20;
+function armBack(){
+  let d = (history.state && history.state.back) || 0;
+  try { while (d < BACK_STEPS) history.pushState({ back: ++d }, ""); } catch (e) {}
+}
+function goBack(){
+  if (document.getElementById("modal").firstChild){ closeDialog(); return; }
+  if (!me){ if (loginSel) pinKey("Zurück"); return; }
+  if (view.name === "guest") go(view.from || "favs");
+  else if (view.name !== "favs") go("favs");
+}
+window.addEventListener("popstate", goBack);
+document.addEventListener("click", armBack, true);
+
 load();
 // Browser bitten, die Daten dauerhaft zu behalten (nicht automatisch aufräumen)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 render();
+armBack();
 // Offline-Speicher: App liegt nach dem ersten Öffnen auf dem Gerät und startet auch ohne Internet
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
